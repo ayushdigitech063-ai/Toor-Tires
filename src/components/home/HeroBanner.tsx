@@ -201,64 +201,22 @@ export function HeroBanner({
         </Container>
       </div>
 
-      {/* Floating Sticky "Find Tires" Pill (scrolls with page) */}
-      <div className="fixed bottom-5 left-4 sm:left-1/2 sm:-translate-x-1/2 z-40 w-auto bg-white text-[#111111] rounded-full p-1.5 pr-4 shadow-2xl border border-black/10 flex items-center gap-2.5 sm:gap-3 whitespace-nowrap">
-        {/* Vehicle Type Toggle */}
-        <div className="flex items-center bg-[#111111] rounded-full p-1 shrink-0">
-          <button
-            type="button"
-            onClick={() => setVehicleMode('passenger')}
-            aria-label="Passenger & SUV Tires"
-            className={`p-2.5 sm:px-3.5 sm:py-2.5 rounded-full transition-colors cursor-pointer ${
-              vehicleMode === 'passenger'
-                ? 'bg-white/15 text-[#FFC400]'
-                : 'text-white/50 hover:text-white'
-            }`}
-          >
-            <Car className="h-5 w-5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setVehicleMode('truck')}
-            aria-label="Truck & Bus Tires"
-            className={`p-2.5 sm:px-3.5 sm:py-2.5 rounded-full transition-colors cursor-pointer ${
-              vehicleMode === 'truck'
-                ? 'bg-white/15 text-[#FFC400]'
-                : 'text-white/50 hover:text-white'
-            }`}
-          >
-            <Truck className="h-5 w-5" />
-          </button>
+      {/* Floating Sticky "Find Tires" Pill (Truck Only, scrolls with page) */}
+      <Link
+        href="/truck-suv-tyres"
+        className="fixed bottom-5 left-4 sm:left-1/2 sm:-translate-x-1/2 z-40 w-auto bg-white text-[#111111] rounded-full p-1.5 pr-4 shadow-2xl border border-black/10 flex items-center gap-3 whitespace-nowrap group"
+      >
+        <div className="flex items-center justify-center bg-[#111111] text-[#FFC400] rounded-full p-2.5 shrink-0">
+          <Truck className="h-5 w-5" />
         </div>
-
-        {vehicleMode === 'passenger' ? (
-          <Link
-            href="/fitment"
-            className="flex-1 flex items-center justify-between px-4 sm:px-5 py-1.5 text-left group"
-          >
-            <div>
-              <span className="block text-[11px] text-gray-500 font-medium">Find Tires</span>
-              <span className="block text-sm sm:text-base font-extrabold text-[#111111] group-hover:text-[#FFC400] transition-colors">
-                By Tire Size
-              </span>
-            </div>
-            <ArrowRight className="h-4 w-4 text-[#111111] group-hover:translate-x-1 transition-transform shrink-0" />
-          </Link>
-        ) : (
-          <Link
-            href="/truck-suv-tyres"
-            className="flex-1 flex items-center justify-between px-4 sm:px-5 py-1.5 text-left group"
-          >
-            <div>
-              <span className="block text-[11px] text-gray-500 font-medium">Find Tires</span>
-              <span className="block text-sm sm:text-base font-extrabold text-[#111111] group-hover:text-[#FFC400] transition-colors">
-                Truck &amp; SUV
-              </span>
-            </div>
-            <ArrowRight className="h-4 w-4 text-[#111111] group-hover:translate-x-1 transition-transform shrink-0" />
-          </Link>
-        )}
-      </div>
+        <div className="text-left">
+          <span className="block text-[11px] text-gray-500 font-medium leading-tight">Find Tires</span>
+          <span className="block text-sm font-extrabold text-[#111111] group-hover:text-[#FFC400] transition-colors leading-tight">
+            Truck &amp; SUV
+          </span>
+        </div>
+        <ArrowRight className="h-4 w-4 text-[#111111] group-hover:translate-x-1 transition-transform shrink-0" />
+      </Link>
     </section>
 
     {/* Scrolling Marquee Ticker Bar */}
