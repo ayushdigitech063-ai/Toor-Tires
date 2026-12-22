@@ -202,7 +202,7 @@ export function HeroBanner({
       </div>
 
       {/* Floating Sticky "Find Tires" Pill (scrolls with page) */}
-      <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 w-auto max-w-xs bg-white text-[#111111] rounded-full p-1.5 pr-4 shadow-2xl border border-black/10 flex items-center gap-3">
+      <div className="fixed bottom-5 left-4 sm:left-1/2 sm:-translate-x-1/2 z-40 w-auto bg-white text-[#111111] rounded-full p-1.5 pr-4 shadow-2xl border border-black/10 flex items-center gap-2.5 sm:gap-3 whitespace-nowrap">
         {/* Vehicle Type Toggle */}
         <div className="flex items-center bg-[#111111] rounded-full p-1 shrink-0">
           <button

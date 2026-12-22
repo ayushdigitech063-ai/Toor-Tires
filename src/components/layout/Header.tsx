@@ -17,6 +17,9 @@ import {
   MapPin,
 } from 'lucide-react';
 import { useStore } from '@/components/providers/Providers';
+import { LeadCaptureForm } from '@/components/forms/LeadCaptureForm';
+import { apiRequest } from '@/lib/api/client';
+import { API_ENDPOINTS } from '@/lib/api/endpoints';
 
 const SHOP_DROPDOWN = [
   { label: 'Shop All Tyres', href: '/shop' },
@@ -53,6 +56,8 @@ export function Header() {
   const { cartCount, wishlist, openCart } = useStore();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [cityModalOpen, setCityModalOpen] = useState(false);
+  const [quoteModalOpen, setQuoteModalOpen] = useState(false);
+  const [cities, setCities] = useState(CITY_DROPDOWN);
   const [selectedCity, setSelectedCity] = useState(CITY_DROPDOWN[0]);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -67,6 +72,23 @@ export function Header() {
     const onScroll = () => setScrolled(window.scrollY > 20);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
+    apiRequest<{ success: boolean; data?: { locations?: Array<{ city: string; href: string; phone?: string }> } }>(
+      API_ENDPOINTS.HOME_CONFIG
+    )
+      .then((res) => {
+        const locs = res?.data?.locations;
+        if (Array.isArray(locs) && locs.length > 0) {
+          const mapped = locs.map((l) => ({
+            label: l.city,
+            href: l.href || `/city/${l.city.toLowerCase().replace(/\s+/g, '-')}`,
+            phone: l.phone || '(416) 555-0142',
+            tel: (l.phone || '+14165550142').replace(/[^\d+]/g, ''),
+          }));
+          setCities(mapped);
+          setSelectedCity(mapped[0]);
+        }
+      })
+      .catch(() => {});
     try {
       const savedText = localStorage.getItem('toortire_offer_text');
       const savedEnabled = localStorage.getItem('toortire_offer_enabled');
@@ -195,12 +217,22 @@ export function Header() {
             <span>{selectedCity.phone}</span>
           </a>
 
-          <Link
-            href="/contact"
-            className="hidden sm:inline-flex items-center justify-center px-3.5 py-2 rounded-md text-sm font-bold border border-white/35 text-white hover:bg-white/10 transition-colors"
+          <a
+            href={`tel:${selectedCity.tel}`}
+            className="xl:hidden p-2 rounded-md hover:bg-white/10 text-[#FFC400] transition-colors"
+            aria-label={`Call TOOR TIRE ${selectedCity.label}`}
+            title={`Call ${selectedCity.phone}`}
+          >
+            <Phone className="h-5 w-5" />
+          </a>
+
+          <button
+            type="button"
+            onClick={() => setQuoteModalOpen(true)}
+            className="hidden sm:inline-flex items-center justify-center px-3.5 py-2 rounded-md text-sm font-bold border border-white/35 text-white hover:bg-white/10 transition-colors cursor-pointer"
           >
             Get Quote
-          </Link>
+          </button>
 
           {/* City Icon Button */}
           <button
@@ -341,7 +373,7 @@ export function Header() {
               </button>
             </div>
             <div className="grid grid-cols-2 gap-2.5">
-              {CITY_DROPDOWN.map((city) => (
+              {cities.map((city) => (
                 <Link
                   key={city.href}
                   href={city.href}
@@ -361,6 +393,38 @@ export function Header() {
                   </span>
                 </Link>
               ))}
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Get Quote Modal */}
+      {quoteModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setQuoteModalOpen(false)}
+        >
+          <div
+            className="bg-white text-[#111111] rounded-xl shadow-2xl border border-[#E5E7EB] w-full max-w-xl max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-6 py-4 bg-[#111111] text-white rounded-t-xl">
+              <div>
+                <h2 className="text-base font-extrabold text-white">Request a Free Quote</h2>
+                <p className="text-xs text-gray-300">
+                  Tell us your tyre size or vehicle and our team will respond promptly.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setQuoteModalOpen(false)}
+                className="p-1.5 rounded-md text-gray-300 hover:text-white hover:bg-white/10 cursor-pointer"
+                aria-label="Close quote modal"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="p-6">
+              <LeadCaptureForm source="contact" />
             </div>
           </div>
         </div>

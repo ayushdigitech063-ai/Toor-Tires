@@ -109,7 +109,7 @@ export function TyreChatbot() {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="fixed bottom-21 right-5 z-50 bg-[#111111] text-white text-xs font-bold px-3.5 py-1.5 rounded-full shadow-lg border border-white/20 hover:border-[#FFC400] transition-colors cursor-pointer animate-bounce"
+          className="hidden sm:block fixed bottom-21 right-5 z-50 bg-[#111111] text-white text-xs font-bold px-3.5 py-1.5 rounded-full shadow-lg border border-white/20 hover:border-[#FFC400] transition-colors cursor-pointer animate-bounce"
         >
           May I help you?
         </button>

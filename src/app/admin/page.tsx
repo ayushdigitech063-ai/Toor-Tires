@@ -24,6 +24,7 @@ import {
   LayoutTemplate,
 } from 'lucide-react';
 import { HomeCmsEditor } from '@/components/admin/HomeCmsEditor';
+import { CitiesManager } from '@/components/admin/CitiesManager';
 import toast from 'react-hot-toast';
 import { apiRequest } from '@/lib/api/client';
 import { API_ENDPOINTS } from '@/lib/api/endpoints';
@@ -410,59 +411,128 @@ export default function AdminDashboardPage() {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
         {/* Top Bar */}
-        <header className="shrink-0 bg-white border-b border-[#E5E7EB] px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+        <header className="shrink-0 bg-white border-b border-[#E5E7EB] px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4 shadow-2xs">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileSidebarOpen(true)}
-              className="lg:hidden p-2 rounded-md border border-[#E5E7EB] text-[#111111] hover:bg-[#F5F6F8] cursor-pointer"
+              className="lg:hidden p-2 rounded-lg border border-[#E5E7EB] text-[#111111] hover:bg-[#F5F6F8] cursor-pointer shrink-0"
               aria-label="Open admin menu"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <div>
-              <h1 className="text-lg sm:text-xl font-extrabold text-[#111111] capitalize">
-                {tab === 'overview' ? 'Dashboard Overview' : tab === 'leads' ? 'Leads & Enquiries' : tab === 'products' ? 'Product Inventory' : tab}
+            <div className="min-w-0">
+              <h1 className="text-base sm:text-lg font-bold text-[#111111] capitalize truncate">
+                {tab === 'overview'
+                  ? 'Dashboard Overview'
+                  : tab === 'leads'
+                    ? 'Leads & Enquiries'
+                    : tab === 'products'
+                      ? 'Product Inventory'
+                      : tab === 'home'
+                        ? 'Home Page CMS'
+                        : tab === 'brands'
+                          ? 'Partner Brands'
+                          : tab === 'announcement'
+                            ? 'Offer Bar'
+                            : tab}
               </h1>
-              <p className="text-xs text-[#666666] hidden sm:block">TOOR TIRE Canada Super Admin</p>
+              <p className="text-[11px] text-[#666666] hidden sm:block">TOOR TIRE Canada • Super Admin</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <Button
               variant="outline"
               size="sm"
               onClick={() => token && loadDashboard(token)}
             >
-              <RefreshCw className="h-4 w-4" />
-              Refresh
+              <RefreshCw className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Refresh</span>
             </Button>
-            <span className="bg-[#FFC400] text-[#111111] text-xs font-extrabold px-3 py-1.5 rounded-full">
+            <span className="bg-[#111111] text-[#FFC400] text-[11px] font-bold px-3 py-1.5 rounded-full">
               Super Admin
             </span>
           </div>
         </header>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 bg-[#F8F9FB]">
           {tab === 'overview' && (
             <>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                <div className="bg-white border border-[#E5E7EB] rounded-xl p-5">
-                  <p className="text-xs font-bold uppercase text-[#666666]">Total Leads</p>
-                  <p className="mt-2 text-3xl font-black text-[#111111]">{leads.length}</p>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+                <div className="bg-white border border-[#E5E7EB] rounded-xl p-4 sm:p-5 hover:border-[#FFC400] transition-colors">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#666666]">Total Leads</p>
+                  <p className="mt-1.5 text-2xl sm:text-3xl font-bold text-[#111111]">{leads.length}</p>
                 </div>
-                <div className="bg-white border border-[#E5E7EB] rounded-xl p-5">
-                  <p className="text-xs font-bold uppercase text-[#666666]">New Enquiries</p>
-                  <p className="mt-2 text-3xl font-black text-[#FFC400]">{newLeadsCount}</p>
+                <div className="bg-white border border-[#E5E7EB] rounded-xl p-4 sm:p-5 hover:border-[#FFC400] transition-colors">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#666666]">New Enquiries</p>
+                  <p className="mt-1.5 text-2xl sm:text-3xl font-bold text-[#FFC400]">{newLeadsCount}</p>
                 </div>
-                <div className="bg-white border border-[#E5E7EB] rounded-xl p-5">
-                  <p className="text-xs font-bold uppercase text-[#666666]">Active Products</p>
-                  <p className="mt-2 text-3xl font-black text-[#111111]">{products.length}</p>
+                <div className="bg-white border border-[#E5E7EB] rounded-xl p-4 sm:p-5 hover:border-[#FFC400] transition-colors">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#666666]">Active Products</p>
+                  <p className="mt-1.5 text-2xl sm:text-3xl font-bold text-[#111111]">{products.length}</p>
                 </div>
-                <div className="bg-white border border-[#E5E7EB] rounded-xl p-5">
-                  <p className="text-xs font-bold uppercase text-[#666666]">Service Cities</p>
-                  <p className="mt-2 text-3xl font-black text-[#111111]">4</p>
+                <div className="bg-white border border-[#E5E7EB] rounded-xl p-4 sm:p-5 hover:border-[#FFC400] transition-colors">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#666666]">Service Cities</p>
+                  <p className="mt-1.5 text-2xl sm:text-3xl font-bold text-[#111111]">{cities.filter((c) => c !== 'All').length}</p>
+                </div>
+              </div>
+
+              {/* Clean Overview Bar Charts */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-sm font-bold text-[#111111]">Products by Season</h2>
+                    <span className="text-[11px] text-[#666666]">{products.length} total</span>
+                  </div>
+                  <div className="space-y-3">
+                    {(['winter', 'all-weather', 'all-season', 'truck-suv'] as const).map((s) => {
+                      const count = products.filter((p) => p.season === s).length;
+                      const pct = products.length ? Math.round((count / products.length) * 100) : 0;
+                      return (
+                        <div key={s} className="space-y-1">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-medium text-[#111111] capitalize">{s.replace('-', ' ')}</span>
+                            <span className="text-[#666666]">{count} ({pct}%)</span>
+                          </div>
+                          <div className="h-2.5 w-full rounded-full bg-[#F5F6F8] overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-[#FFC400] transition-all duration-500"
+                              style={{ width: `${Math.max(pct, count > 0 ? 6 : 0)}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-sm font-bold text-[#111111]">Leads Pipeline</h2>
+                    <span className="text-[11px] text-[#666666]">{leads.length} total</span>
+                  </div>
+                  <div className="space-y-3">
+                    {(['new', 'contacted', 'quoted', 'closed'] as const).map((st) => {
+                      const count = leads.filter((l) => l.status === st).length;
+                      const pct = leads.length ? Math.round((count / leads.length) * 100) : 0;
+                      return (
+                        <div key={st} className="space-y-1">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-medium text-[#111111] capitalize">{st}</span>
+                            <span className="text-[#666666]">{count} ({pct}%)</span>
+                          </div>
+                          <div className="h-2.5 w-full rounded-full bg-[#F5F6F8] overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-[#111111] transition-all duration-500"
+                              style={{ width: `${Math.max(pct, count > 0 ? 6 : 0)}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
 
@@ -739,24 +809,7 @@ export default function AdminDashboardPage() {
             </div>
           )}
 
-          {tab === 'cities' && (
-            <div className="bg-white border border-[#E5E7EB] rounded-xl p-6 space-y-4">
-              <div className="flex items-center justify-between gap-3">
-                <h2 className="text-base font-extrabold text-[#111111]">Service Cities</h2>
-                <Button size="sm" onClick={() => setShowAddCity(true)}>
-                  <Plus className="h-4 w-4" />
-                  Add City
-                </Button>
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                {cities.filter((c) => c !== 'All').map((city) => (
-                  <div key={city} className="p-4 bg-[#F5F6F8] border border-[#E5E7EB] rounded-lg font-bold text-[#111111]">
-                    {city}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+          {tab === 'cities' && <CitiesManager token={token || ''} />}
 
           {tab === 'blogs' && (
             <div className="space-y-4">
@@ -938,9 +991,21 @@ export default function AdminDashboardPage() {
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                 {brands.map((b) => (
-                  <div key={b._id} className="p-4 bg-[#F5F6F8] border border-[#E5E7EB] rounded-lg">
-                    <div className="font-extrabold text-[#111111]">{b.name}</div>
-                    {b.country && <div className="text-xs text-[#666666]">{b.country}</div>}
+                  <div
+                    key={b._id}
+                    className="p-4 bg-[#111111] text-white border border-[#E5E7EB] hover:border-[#FFC400] rounded-xl flex items-center gap-3.5 transition-all"
+                  >
+                    <div className="h-12 w-12 rounded-lg bg-white/10 flex items-center justify-center p-2 shrink-0">
+                      <img
+                        src={b.logo || `/logos/brands/${b.slug}.svg`}
+                        alt={`${b.name} logo`}
+                        className="h-full w-full object-contain"
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="font-extrabold text-white truncate">{b.name}</div>
+                      {b.country && <div className="text-xs text-[#FFC400]">{b.country}</div>}
+                    </div>
                   </div>
                 ))}
               </div>
@@ -1054,13 +1119,83 @@ export default function AdminDashboardPage() {
                   className="input-field"
                 />
               </div>
-              <input
-                type="text"
-                placeholder="Image path (e.g. /images/categories/winter-tyres.jpg)"
-                value={newProduct.image}
-                onChange={(e) => setNewProduct({ ...newProduct, image: e.target.value })}
-                className="input-field"
-              />
+              <div className="flex gap-2 items-center">
+                <input
+                  type="text"
+                  placeholder="Image URL or upload to Cloudinary..."
+                  value={newProduct.image}
+                  onChange={(e) => setNewProduct({ ...newProduct, image: e.target.value })}
+                  className="input-field flex-1"
+                />
+                <label className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-md bg-[#111111] text-[#FFC400] text-xs font-bold hover:bg-[#262626] cursor-pointer shrink-0">
+                  <span>Upload</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const reader = new FileReader();
+                      reader.onload = async () => {
+                        try {
+                          const res = await apiRequest<{ success: boolean; url: string }>(
+                            API_ENDPOINTS.UPLOAD,
+                            {
+                              method: 'POST',
+                              headers: { Authorization: `Bearer ${token || ''}` },
+                              body: JSON.stringify({ image: reader.result }),
+                            }
+                          );
+                          if (res.url) {
+                            setNewProduct((prev) => ({ ...prev, image: res.url }));
+                            toast.success('Product image uploaded to Cloudinary!');
+                          }
+                        } catch (err) {
+                          toast.error(err instanceof Error ? err.message : 'Upload failed');
+                        }
+                      };
+                      reader.readAsDataURL(file);
+                    }}
+                  />
+                </label>
+              </div>
+              <div className="space-y-2">
+                <select
+                  value={Number(newProduct.stock) > 0 ? 'in-stock' : 'out-of-stock'}
+                  onChange={(e) =>
+                    setNewProduct({
+                      ...newProduct,
+                      stock: e.target.value === 'out-of-stock' ? '0' : '20',
+                    })
+                  }
+                  className="input-field text-sm"
+                  aria-label="Stock Status"
+                >
+                  <option value="in-stock">In Stock</option>
+                  <option value="out-of-stock">Out of Stock</option>
+                </select>
+                <div className="p-3 rounded-lg bg-[#F8F9FB] border border-[#E5E7EB]">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#666666] mb-2">
+                    Available Cities (Tick all that apply)
+                  </p>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    {cities.filter((c) => c !== 'All').map((c) => (
+                      <label
+                        key={c}
+                        className="inline-flex items-center gap-2 text-xs font-semibold text-[#111111] cursor-pointer"
+                      >
+                        <input
+                          type="checkbox"
+                          defaultChecked
+                          className="h-3.5 w-3.5 accent-[#111111] rounded"
+                        />
+                        <span>{c}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              </div>
               <textarea
                 rows={2}
                 placeholder="Short description..."
@@ -1096,13 +1231,47 @@ export default function AdminDashboardPage() {
                 onChange={(e) => setNewCategory({ ...newCategory, name: e.target.value })}
                 className="input-field"
               />
-              <input
-                type="text"
-                placeholder="Image path (e.g. /images/hero-bg.jpg)"
-                value={newCategory.image}
-                onChange={(e) => setNewCategory({ ...newCategory, image: e.target.value })}
-                className="input-field"
-              />
+              <div className="flex gap-2 items-center">
+                <input
+                  type="text"
+                  placeholder="Image URL or upload to Cloudinary..."
+                  value={newCategory.image}
+                  onChange={(e) => setNewCategory({ ...newCategory, image: e.target.value })}
+                  className="input-field flex-1"
+                />
+                <label className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-md bg-[#111111] text-[#FFC400] text-xs font-bold hover:bg-[#262626] cursor-pointer shrink-0">
+                  <span>Upload</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const reader = new FileReader();
+                      reader.onload = async () => {
+                        try {
+                          const res = await apiRequest<{ success: boolean; url: string }>(
+                            API_ENDPOINTS.UPLOAD,
+                            {
+                              method: 'POST',
+                              headers: { Authorization: `Bearer ${token || ''}` },
+                              body: JSON.stringify({ image: reader.result }),
+                            }
+                          );
+                          if (res.url) {
+                            setNewCategory((prev) => ({ ...prev, image: res.url }));
+                            toast.success('Image uploaded to Cloudinary!');
+                          }
+                        } catch (err) {
+                          toast.error(err instanceof Error ? err.message : 'Upload failed');
+                        }
+                      };
+                      reader.readAsDataURL(file);
+                    }}
+                  />
+                </label>
+              </div>
               <textarea
                 rows={2}
                 placeholder="Category description..."
@@ -1471,6 +1640,47 @@ export default function AdminDashboardPage() {
             >
               <input name="name" required placeholder="Brand Name (e.g. Pirelli)" className="input-field" />
               <input name="country" placeholder="Country (e.g. Italy)" className="input-field" />
+              <div className="flex gap-2 items-center">
+                <input
+                  id="partner-logo-input"
+                  name="logo"
+                  placeholder="Logo URL or upload to Cloudinary..."
+                  className="input-field flex-1"
+                />
+                <label className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-md bg-[#111111] text-[#FFC400] text-xs font-bold hover:bg-[#262626] cursor-pointer shrink-0">
+                  <span>Upload</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const reader = new FileReader();
+                      reader.onload = async () => {
+                        try {
+                          const res = await apiRequest<{ success: boolean; url: string }>(
+                            API_ENDPOINTS.UPLOAD,
+                            {
+                              method: 'POST',
+                              headers: { Authorization: `Bearer ${token || ''}` },
+                              body: JSON.stringify({ image: reader.result }),
+                            }
+                          );
+                          const input = document.getElementById('partner-logo-input') as HTMLInputElement | null;
+                          if (res.url && input) {
+                            input.value = res.url;
+                            toast.success('Partner logo uploaded to Cloudinary!');
+                          }
+                        } catch (err) {
+                          toast.error(err instanceof Error ? err.message : 'Upload failed');
+                        }
+                      };
+                      reader.readAsDataURL(file);
+                    }}
+                  />
+                </label>
+              </div>
               <input name="description" placeholder="Short description..." className="input-field" />
               <Button type="submit" size="lg" className="w-full">Save Partner</Button>
             </form>

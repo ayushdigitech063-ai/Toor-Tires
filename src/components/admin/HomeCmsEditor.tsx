@@ -43,6 +43,7 @@ export interface HomeConfigData {
     province: string;
     href: string;
     note: string;
+    phone?: string;
   }>;
   socialPosts: Array<{
     image: string;
@@ -416,78 +417,14 @@ export function HomeCmsEditor({ token }: { token: string }) {
         )}
       </div>
 
-      {/* 4. Our Locations */}
-      <div className="bg-white border border-[#E5E7EB] rounded-xl overflow-hidden">
-        <button
-          type="button"
-          onClick={() => toggle('locations')}
-          className="w-full px-5 py-4 flex items-center justify-between text-left font-extrabold text-[#111111] hover:bg-[#F5F6F8] cursor-pointer"
-        >
-          <span>4. Our Locations ({config.locations.length})</span>
-          <ChevronDown className={`h-4 w-4 transition-transform ${openSection === 'locations' ? 'rotate-180' : ''}`} />
-        </button>
-        {openSection === 'locations' && (
-          <div className="p-5 border-t border-[#E5E7EB] space-y-3">
-            {config.locations.map((loc, idx) => (
-              <div key={idx} className="grid grid-cols-1 sm:grid-cols-4 gap-2 p-3 bg-[#F8F9FB] rounded-lg border border-[#E5E7EB]">
-                <input
-                  type="text"
-                  value={loc.city}
-                  onChange={(e) => {
-                    const next = [...config.locations];
-                    next[idx].city = e.target.value;
-                    setConfig({ ...config, locations: next });
-                  }}
-                  placeholder="City"
-                  className="input-field text-xs"
-                />
-                <input
-                  type="text"
-                  value={loc.province}
-                  onChange={(e) => {
-                    const next = [...config.locations];
-                    next[idx].province = e.target.value;
-                    setConfig({ ...config, locations: next });
-                  }}
-                  placeholder="Province"
-                  className="input-field text-xs"
-                />
-                <input
-                  type="text"
-                  value={loc.note}
-                  onChange={(e) => {
-                    const next = [...config.locations];
-                    next[idx].note = e.target.value;
-                    setConfig({ ...config, locations: next });
-                  }}
-                  placeholder="Note"
-                  className="input-field text-xs"
-                />
-                <input
-                  type="text"
-                  value={loc.href}
-                  onChange={(e) => {
-                    const next = [...config.locations];
-                    next[idx].href = e.target.value;
-                    setConfig({ ...config, locations: next });
-                  }}
-                  placeholder="/city/toronto"
-                  className="input-field text-xs"
-                />
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* 5. Social Media Grid */}
+      {/* 4. #ToorTires in Social Media */}
       <div className="bg-white border border-[#E5E7EB] rounded-xl overflow-hidden">
         <button
           type="button"
           onClick={() => toggle('social')}
           className="w-full px-5 py-4 flex items-center justify-between text-left font-extrabold text-[#111111] hover:bg-[#F5F6F8] cursor-pointer"
         >
-          <span>5. #ToorTires in Social Media ({config.socialPosts.length})</span>
+          <span>4. #ToorTires in Social Media ({config.socialPosts.length})</span>
           <ChevronDown className={`h-4 w-4 transition-transform ${openSection === 'social' ? 'rotate-180' : ''}`} />
         </button>
         {openSection === 'social' && (
