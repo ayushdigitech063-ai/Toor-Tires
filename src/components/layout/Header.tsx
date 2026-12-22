@@ -153,7 +153,7 @@ export function Header() {
         {/* Logo */}
         <Link href="/" className="flex items-center shrink-0" aria-label="TOOR TIRE Home">
           <Image
-            src="/logos/toor-tire-logo.svg"
+            src="/logos/toor-tire-logo.png"
             alt="TOOR TIRE"
             width={180}
             height={32}

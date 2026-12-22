@@ -269,7 +269,7 @@ export default function AdminDashboardPage() {
       >
         <div className="p-5 border-b border-neutral-800 flex items-center justify-center">
           <Image
-            src="/logos/toor-tire-logo.svg"
+            src="/logos/toor-tire-logo.png"
             alt="TOOR TIRE"
             width={160}
             height={30}

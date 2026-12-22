@@ -68,7 +68,7 @@ export default function RootLayout({
     '@type': 'Organization',
     name: 'TOOR TIRE Canada',
     url: siteUrl,
-    logo: `${siteUrl}/logos/toor-tire-logo.svg`,
+    logo: `${siteUrl}/logos/toor-tire-logo.png`,
     areaServed: 'CA',
   };
 

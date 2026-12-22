@@ -14,7 +14,7 @@ export function Footer() {
           <div className="lg:col-span-2 space-y-4">
             <Link href="/" className="inline-block" aria-label="TOOR TIRE Home">
               <Image
-                src="/logos/toor-tire-logo.svg"
+                src="/logos/toor-tire-logo.png"
                 alt="TOOR TIRE"
                 width={180}
                 height={32}
