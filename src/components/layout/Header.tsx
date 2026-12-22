@@ -1,0 +1,370 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
+import Image from 'next/image';
+import { useRouter, usePathname } from 'next/navigation';
+import {
+  Search,
+  ShoppingCart,
+  Heart,
+  ChevronDown,
+  Menu,
+  X,
+  Phone,
+  Truck,
+  Globe,
+  MapPin,
+} from 'lucide-react';
+import { useStore } from '@/components/providers/Providers';
+
+const SHOP_DROPDOWN = [
+  { label: 'Shop All Tyres', href: '/shop' },
+  { label: 'Winter Tyres', href: '/winter-tyres' },
+  { label: 'All-Weather Tyres', href: '/all-weather-tyres' },
+  { label: 'All-Season Tyres', href: '/all-season-tyres' },
+  { label: 'Truck & SUV Tyres', href: '/truck-suv-tyres' },
+  { label: 'Shop by Brand', href: '/brands' },
+];
+
+const SERVICES_DROPDOWN = [
+  { label: 'All Tire Services', href: '/services' },
+  { label: 'Tyre Installation', href: '/services/tyre-installation' },
+  { label: 'Wheel Balancing', href: '/services/wheel-balancing' },
+  { label: 'Wheel Alignment', href: '/services/wheel-alignment' },
+  { label: 'Tyre Inspection', href: '/services/tyre-inspection' },
+  { label: 'Tyre Maintenance', href: '/services/tyre-maintenance' },
+];
+
+const CITY_DROPDOWN = [
+  { label: 'Toronto', href: '/city/toronto', phone: '(416) 555-0142', tel: '+14165550142' },
+  { label: 'Vancouver', href: '/city/vancouver', phone: '(604) 555-0188', tel: '+16045550188' },
+  { label: 'Calgary', href: '/city/calgary', phone: '(403) 555-0165', tel: '+14035550165' },
+  { label: 'Edmonton', href: '/city/edmonton', phone: '(780) 555-0133', tel: '+17805550133' },
+  { label: 'Winnipeg', href: '/city/winnipeg', phone: '(204) 555-0174', tel: '+12045550174' },
+  { label: 'Montreal', href: '/city/montreal', phone: '(514) 555-0191', tel: '+15145550191' },
+  { label: 'Ottawa', href: '/city/ottawa', phone: '(613) 555-0129', tel: '+16135550129' },
+];
+
+export function Header() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const isCitiesPage = pathname === '/cities';
+  const { cartCount, wishlist, openCart } = useStore();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [cityModalOpen, setCityModalOpen] = useState(false);
+  const [selectedCity, setSelectedCity] = useState(CITY_DROPDOWN[0]);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [language, setLanguage] = useState<'EN' | 'FR'>('EN');
+  const [mounted, setMounted] = useState(false);
+  const [offerText, setOfferText] = useState('Canada-Wide Shipping Available');
+  const [offerEnabled, setOfferEnabled] = useState(true);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+    const onScroll = () => setScrolled(window.scrollY > 20);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    try {
+      const savedText = localStorage.getItem('toortire_offer_text');
+      const savedEnabled = localStorage.getItem('toortire_offer_enabled');
+      if (savedText) setOfferText(savedText);
+      if (savedEnabled !== null) setOfferEnabled(savedEnabled === 'true');
+    } catch {
+      // Ignore storage errors
+    }
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = searchQuery.trim();
+    if (!q) return;
+    setSearchOpen(false);
+    router.push(`/search?q=${encodeURIComponent(q)}`);
+  };
+
+  return (
+    <header
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+        scrolled || isCitiesPage
+          ? 'bg-[#111111] text-white border-b border-white/10 shadow-lg'
+          : 'bg-transparent text-white'
+      }`}
+    >
+      {/* Announcement Bar */}
+      {offerEnabled && (
+        <div className="bg-[#111111] text-white text-xs">
+          <div className="container-app flex items-center justify-between py-2 gap-4">
+            <div className="flex items-center gap-4 truncate">
+              <span className="inline-flex items-center gap-1.5 font-medium">
+                <Truck className="h-3.5 w-3.5 text-[#FFC400] shrink-0" />
+                <span>{offerText}</span>
+              </span>
+            <span className="hidden md:inline-flex items-center gap-1.5 text-gray-300">
+              <Phone className="h-3.5 w-3.5 text-[#FFC400] shrink-0" />
+              <span>Customer Support: Mon–Sat</span>
+            </span>
+          </div>
+
+          <div className="flex items-center gap-3 shrink-0">
+            <span className="font-semibold text-[#FFC400]">CAD $</span>
+            <span className="text-gray-600">|</span>
+            <button
+              type="button"
+              onClick={() => setLanguage((prev) => (prev === 'EN' ? 'FR' : 'EN'))}
+              className="inline-flex items-center gap-1 hover:text-[#FFC400] transition-colors cursor-pointer"
+              aria-label="Toggle language"
+            >
+              <Globe className="h-3.5 w-3.5" />
+              <span>{language}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      )}
+
+      {/* Main Navigation */}
+      <div className="container-app flex items-center justify-between h-18 py-3 gap-4">
+        {/* Logo */}
+        <Link href="/" className="flex items-center shrink-0" aria-label="TOOR TIRE Home">
+          <Image
+            src="/logos/toor-tire-logo.svg"
+            alt="TOOR TIRE"
+            width={180}
+            height={32}
+            priority
+            className="h-8 w-auto sm:h-9"
+          />
+        </Link>
+
+        {/* Desktop Nav */}
+        <nav className="hidden lg:flex items-center gap-7 text-sm font-semibold text-white">
+          <Link href="/" className="hover:text-[#FFC400] transition-colors">
+            Home
+          </Link>
+
+          {/* Shop Tires Dropdown */}
+          <div className="relative group">
+            <Link
+              href="/shop"
+              className="inline-flex items-center gap-1 py-2 hover:text-[#FFC400] transition-colors"
+            >
+              <span>Shop Tires</span>
+              <ChevronDown className="h-4 w-4 transition-transform group-hover:rotate-180" />
+            </Link>
+            <div className="absolute left-0 top-full pt-1 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-150 z-50">
+              <div className="w-56 bg-white border border-[#E5E7EB] rounded-lg shadow-lg py-2">
+                {SHOP_DROPDOWN.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className="block px-4 py-2 text-sm text-[#111111] hover:bg-[#F5F6F8] hover:text-[#111111] font-medium"
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <Link href="/about" className="hover:text-[#FFC400] transition-colors">
+            Our Story
+          </Link>
+          <Link href="/cities" className="hover:text-[#FFC400] transition-colors">
+            Cities
+          </Link>
+          <Link href="/blog" className="hover:text-[#FFC400] transition-colors">
+            Blog
+          </Link>
+          <Link href="/contact" className="hover:text-[#FFC400] transition-colors">
+            Contact
+          </Link>
+        </nav>
+
+        {/* Actions */}
+        <div className="flex items-center gap-2 sm:gap-3">
+          <a
+            href={`tel:${selectedCity.tel}`}
+            className="hidden xl:inline-flex items-center gap-1.5 text-sm font-semibold text-white hover:text-[#FFC400] transition-colors px-2 py-2"
+            aria-label={`Call TOOR TIRE ${selectedCity.label}`}
+          >
+            <Phone className="h-4 w-4 text-[#FFC400]" />
+            <span>{selectedCity.phone}</span>
+          </a>
+
+          <Link
+            href="/contact"
+            className="hidden sm:inline-flex items-center justify-center px-3.5 py-2 rounded-md text-sm font-bold border border-white/35 text-white hover:bg-white/10 transition-colors"
+          >
+            Get Quote
+          </Link>
+
+          {/* City Icon Button */}
+          <button
+            type="button"
+            onClick={() => setCityModalOpen(true)}
+            className="p-2 rounded-md hover:bg-white/10 text-white hover:text-[#FFC400] transition-colors cursor-pointer"
+            aria-label="Select City"
+            title="Select City"
+          >
+            <MapPin className="h-5 w-5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={openCart}
+            className="relative inline-flex items-center justify-center bg-[#FFC400] text-[#111111] p-2.5 rounded-md hover:bg-[#e6b000] transition-colors cursor-pointer"
+            aria-label="Shopping Cart"
+          >
+            <ShoppingCart className="h-5 w-5 text-[#111111]" />
+            <span className="absolute -top-1.5 -right-1.5 inline-flex items-center justify-center h-5 min-w-5 px-1 rounded-full bg-[#111111] text-[#FFC400] text-[11px] font-bold border border-[#FFC400]/40">
+              {mounted ? cartCount : 0}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMobileOpen((prev) => !prev)}
+            className="lg:hidden p-2 rounded-md hover:bg-white/10 text-white cursor-pointer"
+            aria-label="Toggle navigation menu"
+          >
+            {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+          </button>
+        </div>
+      </div>
+
+      {/* Expandable Search Bar */}
+      {searchOpen && (
+        <div className="border-t border-[#E5E7EB] bg-[#F5F6F8] py-3">
+          <div className="container-app">
+            <form onSubmit={handleSearch} className="flex gap-2">
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search by tyre name, brand, or size (e.g. 225/65R17)..."
+                className="input-field flex-1"
+                autoFocus
+              />
+              <button type="submit" className="btn-primary px-5 py-2.5 text-sm">
+                Search
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Navigation Drawer */}
+      {mobileOpen && (
+        <div className="lg:hidden border-t border-[#E5E7EB] bg-white">
+          <div className="container-app py-4 space-y-3">
+            <Link
+              href="/"
+              onClick={() => setMobileOpen(false)}
+              className="block py-2 font-semibold text-[#111111]"
+            >
+              Home
+            </Link>
+            <div>
+              <p className="py-1 text-xs font-bold uppercase tracking-wider text-[#666666]">
+                Shop Tires
+              </p>
+              <div className="pl-3 space-y-1.5 border-l-2 border-[#FFC400]">
+                {SHOP_DROPDOWN.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileOpen(false)}
+                    className="block py-1 text-sm text-[#111111]"
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
+            <Link
+              href="/about"
+              onClick={() => setMobileOpen(false)}
+              className="block py-2 font-semibold text-[#111111]"
+            >
+              Our Story
+            </Link>
+            <Link
+              href="/cities"
+              onClick={() => setMobileOpen(false)}
+              className="block py-2 font-semibold text-[#111111]"
+            >
+              Cities
+            </Link>
+            <Link
+              href="/blog"
+              onClick={() => setMobileOpen(false)}
+              className="block py-2 font-semibold text-[#111111]"
+            >
+              Blog
+            </Link>
+            <Link
+              href="/contact"
+              onClick={() => setMobileOpen(false)}
+              className="block py-2 font-semibold text-[#111111]"
+            >
+              Contact
+            </Link>
+          </div>
+        </div>
+      )}
+      {/* City Selection Modal */}
+      {cityModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setCityModalOpen(false)}
+        >
+          <div
+            className="bg-white text-[#111111] rounded-xl shadow-2xl border border-[#E5E7EB] w-full max-w-md p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <MapPin className="h-5 w-5 text-[#FFC400]" />
+                <h2 className="text-lg font-extrabold text-[#111111]">Select Your City</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCityModalOpen(false)}
+                className="p-1.5 rounded-md hover:bg-[#F5F6F8] text-[#666666] cursor-pointer"
+                aria-label="Close city modal"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              {CITY_DROPDOWN.map((city) => (
+                <Link
+                  key={city.href}
+                  href={city.href}
+                  onClick={() => {
+                    setSelectedCity(city);
+                    setCityModalOpen(false);
+                  }}
+                  className={`flex items-center justify-between gap-2 px-4 py-3 rounded-lg border font-semibold text-sm transition-colors ${
+                    selectedCity.href === city.href
+                      ? 'border-[#FFC400] bg-[#FFC400]/15 text-[#111111]'
+                      : 'border-[#E5E7EB] hover:border-[#FFC400] hover:bg-[#FFC400]/10 text-[#111111]'
+                  }`}
+                >
+                  <span className="flex items-center gap-2">
+                    <MapPin className="h-4 w-4 text-[#FFC400] shrink-0" />
+                    <span>{city.label}</span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </header>
+  );
+}

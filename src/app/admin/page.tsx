@@ -1,0 +1,1482 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import Image from 'next/image';
+import dynamic from 'next/dynamic';
+import 'react-quill-new/dist/quill.snow.css';
+import {
+  LayoutDashboard,
+  Users,
+  Package,
+  MapPin,
+  LogOut,
+  Trash2,
+  RefreshCw,
+  Plus,
+  X,
+  BarChart3,
+  FolderTree,
+  FileText,
+  Eye,
+  Megaphone,
+  Menu,
+  LayoutTemplate,
+} from 'lucide-react';
+import { HomeCmsEditor } from '@/components/admin/HomeCmsEditor';
+import toast from 'react-hot-toast';
+import { apiRequest } from '@/lib/api/client';
+import { API_ENDPOINTS } from '@/lib/api/endpoints';
+import type { Brand, Category, LeadRecord, LeadStatus, PaginatedResponse, Product } from '@/lib/api/types';
+import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
+import { Button } from '@/components/ui/Button';
+
+const ReactQuill = dynamic(() => import('react-quill-new'), { ssr: false });
+
+const QUILL_MODULES = {
+  toolbar: [
+    [{ header: [1, 2, 3, false] }],
+    ['bold', 'italic', 'underline', 'strike'],
+    [{ color: [] }, { background: [] }],
+    [{ list: 'ordered' }, { list: 'bullet' }],
+    ['link', 'image'],
+    ['clean'],
+  ],
+};
+
+const LEAD_STATUSES: LeadStatus[] = ['New', 'Contacted', 'Qualified', 'Converted', 'Closed'];
+const DEFAULT_CITIES = ['All', 'Toronto', 'Brampton', 'Mississauga', 'Surrey', 'Other'];
+
+export default function AdminDashboardPage() {
+  const router = useRouter();
+  const [token, setToken] = useState<string | null>(null);
+  const [tab, setTab] = useState<'overview' | 'leads' | 'products' | 'categories' | 'cities' | 'blogs' | 'announcement' | 'brands' | 'home'>('overview');
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [offerText, setOfferText] = useState('Canada-Wide Shipping Available');
+  const [offerEnabled, setOfferEnabled] = useState(true);
+  const [selectedCity, setSelectedCity] = useState('All');
+  const [cities, setCities] = useState<string[]>(DEFAULT_CITIES);
+  const [newCityName, setNewCityName] = useState('');
+  const [showAddCategory, setShowAddCategory] = useState(false);
+  const [showAddPartner, setShowAddPartner] = useState(false);
+  const [showAddCity, setShowAddCity] = useState(false);
+  const [selectedLead, setSelectedLead] = useState<LeadRecord | null>(null);
+  const [newCategory, setNewCategory] = useState({ name: '', description: '', image: '/images/hero-bg.jpg' });
+  const [leads, setLeads] = useState<LeadRecord[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [brands, setBrands] = useState<Brand[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const [blogs, setBlogs] = useState<any[]>([]);
+  const [blogSearch, setBlogSearch] = useState('');
+  const [showBlogModal, setShowBlogModal] = useState(false);
+  const [editingBlogId, setEditingBlogId] = useState<string | null>(null);
+  const [blogForm, setBlogForm] = useState({
+    title: '',
+    slug: '',
+    category: 'Tyre Guide',
+    image: '/images/categories/winter-tyres.jpg',
+    excerpt: '',
+    content: '<h2>Heading</h2><p>Write your article content here...</p>',
+    readTime: '4 min read',
+    publishedAt: '',
+    metaTitle: '',
+    metaDescription: '',
+    faqs: [{ question: '', answer: '' }],
+  });
+  const [showAddProduct, setShowAddProduct] = useState(false);
+  const [newProduct, setNewProduct] = useState({
+    name: '',
+    sku: '',
+    brand: '',
+    category: '',
+    season: 'winter',
+    width: '225',
+    aspectRatio: '65',
+    rimDiameter: '17',
+    priceCAD: '199.99',
+    stock: '20',
+    image: '/images/categories/winter-tyres.jpg',
+    description: '',
+    isFeatured: true,
+  });
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const saved = localStorage.getItem('toortire_admin_token');
+    if (!saved) {
+      router.replace('/admin/login');
+      return;
+    }
+    setToken(saved);
+    loadDashboard(saved);
+  }, [router]);
+
+  const loadDashboard = async (authToken: string) => {
+    setLoading(true);
+    try {
+      const [leadsRes, productsRes, brandsRes, catsRes, blogsRes] = await Promise.all([
+        apiRequest<PaginatedResponse<LeadRecord>>(API_ENDPOINTS.LEADS, {
+          headers: { Authorization: `Bearer ${authToken}` },
+        }),
+        apiRequest<PaginatedResponse<Product>>(API_ENDPOINTS.PRODUCTS, {
+          params: { limit: 50 },
+        }),
+        apiRequest<{ success: boolean; data: Brand[] }>(API_ENDPOINTS.BRANDS),
+        apiRequest<{ success: boolean; data: Category[] }>(API_ENDPOINTS.CATEGORIES),
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        apiRequest<{ success: boolean; data: any[] }>(API_ENDPOINTS.BLOGS),
+      ]);
+      setLeads(leadsRes.data || []);
+      setProducts(productsRes.data || []);
+      setBrands(brandsRes.data || []);
+      setCategories(catsRes.data || []);
+      setBlogs(blogsRes.data || []);
+      if (brandsRes.data?.[0]) {
+        setNewProduct((p) => ({ ...p, brand: brandsRes.data[0]._id }));
+      }
+      if (catsRes.data?.[0]) {
+        setNewProduct((p) => ({ ...p, category: catsRes.data[0]._id }));
+      }
+    } catch {
+      localStorage.removeItem('toortire_admin_token');
+      router.replace('/admin/login');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleStatusChange = async (id: string, status: LeadStatus) => {
+    if (!token) return;
+    await apiRequest(API_ENDPOINTS.LEAD_BY_ID(id), {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ status }),
+    });
+    setLeads((prev) => prev.map((l) => (l._id === id ? { ...l, status } : l)));
+  };
+
+  const handleDeleteLead = async (id: string) => {
+    if (!token) return;
+    await apiRequest(API_ENDPOINTS.LEAD_BY_ID(id), {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    setLeads((prev) => prev.filter((l) => l._id !== id));
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('toortire_admin_token');
+    router.push('/admin/login');
+  };
+
+  const handleAddCity = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = newCityName.trim();
+    if (!trimmed) return;
+    if (!cities.includes(trimmed)) {
+      setCities((prev) => [...prev, trimmed]);
+      toast.success(`City "${trimmed}" added`);
+    }
+    setNewCityName('');
+  };
+
+  const handleCreateCategory = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token) return;
+    try {
+      const slug = newCategory.name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '');
+      await apiRequest(API_ENDPOINTS.CATEGORIES, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ ...newCategory, slug }),
+      });
+      toast.success(`Category "${newCategory.name}" added!`);
+      setShowAddCategory(false);
+      setNewCategory({ name: '', description: '', image: '/images/hero-bg.jpg' });
+      loadDashboard(token);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to add category');
+    }
+  };
+
+  const handleCreateProduct = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token) return;
+    try {
+      const slug = newProduct.name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '');
+      const formattedSize = `${newProduct.width}/${newProduct.aspectRatio}R${newProduct.rimDiameter}`;
+      await apiRequest(API_ENDPOINTS.PRODUCTS, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          name: newProduct.name,
+          slug: `${slug}-${Date.now().toString().slice(-4)}`,
+          sku: newProduct.sku,
+          brand: newProduct.brand,
+          category: newProduct.category,
+          season: newProduct.season,
+          size: {
+            width: Number(newProduct.width),
+            aspectRatio: Number(newProduct.aspectRatio),
+            rimDiameter: Number(newProduct.rimDiameter),
+            formatted: formattedSize,
+          },
+          priceCAD: Number(newProduct.priceCAD),
+          stock: Number(newProduct.stock),
+          images: [newProduct.image],
+          description: newProduct.description,
+          isFeatured: newProduct.isFeatured,
+        }),
+      });
+      toast.success('Product added! It is now live on the website.');
+      setShowAddProduct(false);
+      loadDashboard(token);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to add product');
+    }
+  };
+
+  if (loading) return <LoadingSpinner label="Loading admin dashboard..." />;
+
+  const newLeadsCount = leads.filter((l) => l.status === 'New').length;
+  const filteredLeads = leads.filter(
+    (l) => selectedCity === 'All' || (l.city || 'Toronto') === selectedCity
+  );
+
+  return (
+    <div className="h-screen overflow-hidden flex bg-[#F5F6F8]">
+      {/* Mobile Sidebar Backdrop */}
+      {mobileSidebarOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
+          onClick={() => setMobileSidebarOpen(false)}
+        />
+      )}
+
+      {/* Left Sidebar */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-64 h-screen bg-[#111111] text-white flex flex-col shrink-0 border-r border-neutral-800 transition-transform duration-200 lg:static lg:translate-x-0 ${
+          mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
+        <div className="p-5 border-b border-neutral-800 flex items-center justify-center">
+          <Image
+            src="/logos/toor-tire-logo.svg"
+            alt="TOOR TIRE"
+            width={160}
+            height={30}
+            className="h-8 w-auto"
+          />
+        </div>
+
+        <nav className="flex-1 p-4 space-y-1.5">
+          <button
+            type="button"
+            onClick={() => setTab('overview')}
+            className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-bold transition-colors cursor-pointer ${
+              tab === 'overview'
+                ? 'bg-[#FFC400] text-[#111111]'
+                : 'text-gray-300 hover:bg-white/10 hover:text-white'
+            }`}
+          >
+            <LayoutDashboard className="h-4 w-4" />
+            Overview
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setTab('leads')}
+            className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-bold transition-colors cursor-pointer ${
+              tab === 'leads'
+                ? 'bg-[#FFC400] text-[#111111]'
+                : 'text-gray-300 hover:bg-white/10 hover:text-white'
+            }`}
+          >
+            <Users className="h-4 w-4" />
+            Leads ({leads.length})
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setTab('products')}
+            className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-bold transition-colors cursor-pointer ${
+              tab === 'products'
+                ? 'bg-[#FFC400] text-[#111111]'
+                : 'text-gray-300 hover:bg-white/10 hover:text-white'
+            }`}
+          >
+            <Package className="h-4 w-4" />
+            Products ({products.length})
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setTab('categories')}
+            className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-bold transition-colors cursor-pointer ${
+              tab === 'categories'
+                ? 'bg-[#FFC400] text-[#111111]'
+                : 'text-gray-300 hover:bg-white/10 hover:text-white'
+            }`}
+          >
+            <FolderTree className="h-4 w-4" />
+            Categories ({categories.length})
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setTab('cities')}
+            className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-bold transition-colors cursor-pointer ${
+              tab === 'cities'
+                ? 'bg-[#FFC400] text-[#111111]'
+                : 'text-gray-300 hover:bg-white/10 hover:text-white'
+            }`}
+          >
+            <MapPin className="h-4 w-4" />
+            Cities ({cities.filter((c) => c !== 'All').length})
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setTab('blogs')}
+            className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-bold transition-colors cursor-pointer ${
+              tab === 'blogs'
+                ? 'bg-[#FFC400] text-[#111111]'
+                : 'text-gray-300 hover:bg-white/10 hover:text-white'
+            }`}
+          >
+            <FileText className="h-4 w-4" />
+            Blog
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setTab('brands')}
+            className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-bold transition-colors cursor-pointer ${
+              tab === 'brands'
+                ? 'bg-[#FFC400] text-[#111111]'
+                : 'text-gray-300 hover:bg-white/10 hover:text-white'
+            }`}
+          >
+            <Package className="h-4 w-4" />
+            Partners ({brands.length})
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setTab('announcement')}
+            className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-bold transition-colors cursor-pointer ${
+              tab === 'announcement'
+                ? 'bg-[#FFC400] text-[#111111]'
+                : 'text-gray-300 hover:bg-white/10 hover:text-white'
+            }`}
+          >
+            <Megaphone className="h-4 w-4" />
+            Offer Bar
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setTab('home')}
+            className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-bold transition-colors cursor-pointer ${
+              tab === 'home'
+                ? 'bg-[#FFC400] text-[#111111]'
+                : 'text-gray-300 hover:bg-white/10 hover:text-white'
+            }`}
+          >
+            <LayoutTemplate className="h-4 w-4" />
+            Home Page
+          </button>
+        </nav>
+
+        <div className="p-4 border-t border-neutral-800">
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-bold text-red-400 hover:bg-white/10 cursor-pointer"
+          >
+            <LogOut className="h-4 w-4" />
+            Sign Out
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content Area */}
+      <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
+        {/* Top Bar */}
+        <header className="shrink-0 bg-white border-b border-[#E5E7EB] px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setMobileSidebarOpen(true)}
+              className="lg:hidden p-2 rounded-md border border-[#E5E7EB] text-[#111111] hover:bg-[#F5F6F8] cursor-pointer"
+              aria-label="Open admin menu"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            <div>
+              <h1 className="text-lg sm:text-xl font-extrabold text-[#111111] capitalize">
+                {tab === 'overview' ? 'Dashboard Overview' : tab === 'leads' ? 'Leads & Enquiries' : tab === 'products' ? 'Product Inventory' : tab}
+              </h1>
+              <p className="text-xs text-[#666666] hidden sm:block">TOOR TIRE Canada Super Admin</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => token && loadDashboard(token)}
+            >
+              <RefreshCw className="h-4 w-4" />
+              Refresh
+            </Button>
+            <span className="bg-[#FFC400] text-[#111111] text-xs font-extrabold px-3 py-1.5 rounded-full">
+              Super Admin
+            </span>
+          </div>
+        </header>
+
+        {/* Body */}
+        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+          {tab === 'overview' && (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                <div className="bg-white border border-[#E5E7EB] rounded-xl p-5">
+                  <p className="text-xs font-bold uppercase text-[#666666]">Total Leads</p>
+                  <p className="mt-2 text-3xl font-black text-[#111111]">{leads.length}</p>
+                </div>
+                <div className="bg-white border border-[#E5E7EB] rounded-xl p-5">
+                  <p className="text-xs font-bold uppercase text-[#666666]">New Enquiries</p>
+                  <p className="mt-2 text-3xl font-black text-[#FFC400]">{newLeadsCount}</p>
+                </div>
+                <div className="bg-white border border-[#E5E7EB] rounded-xl p-5">
+                  <p className="text-xs font-bold uppercase text-[#666666]">Active Products</p>
+                  <p className="mt-2 text-3xl font-black text-[#111111]">{products.length}</p>
+                </div>
+                <div className="bg-white border border-[#E5E7EB] rounded-xl p-5">
+                  <p className="text-xs font-bold uppercase text-[#666666]">Service Cities</p>
+                  <p className="mt-2 text-3xl font-black text-[#111111]">4</p>
+                </div>
+              </div>
+
+              <div className="bg-white border border-[#E5E7EB] rounded-xl p-6">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                  <h2 className="text-base font-extrabold text-[#111111] flex items-center gap-2">
+                    <MapPin className="h-4 w-4 text-[#FFC400]" />
+                    Area-Wise Lead Breakdown
+                  </h2>
+                  <form onSubmit={handleAddCity} className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={newCityName}
+                      onChange={(e) => setNewCityName(e.target.value)}
+                      placeholder="Add new city (e.g. Calgary)"
+                      className="input-field py-1.5 px-3 text-xs w-48"
+                    />
+                    <Button type="submit" size="sm" className="whitespace-nowrap shrink-0">
+                      <Plus className="h-3.5 w-3.5" />
+                      Add City
+                    </Button>
+                  </form>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
+                  {cities.filter((c) => c !== 'All').map((city) => {
+                    const count = leads.filter((l) => (l.city || 'Toronto') === city).length;
+                    return (
+                      <button
+                        key={city}
+                        type="button"
+                        onClick={() => {
+                          setSelectedCity(city);
+                          setTab('leads');
+                        }}
+                        className="p-4 bg-[#F5F6F8] border border-[#E5E7EB] rounded-lg text-left hover:border-[#FFC400] cursor-pointer"
+                      >
+                        <div className="text-xs font-bold text-[#666666]">{city}</div>
+                        <div className="mt-1 text-2xl font-black text-[#111111]">{count}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Analytics Graphs */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Lead Pipeline Status Chart */}
+                <div className="bg-white border border-[#E5E7EB] rounded-xl p-6">
+                  <h2 className="text-base font-extrabold text-[#111111] mb-4 flex items-center gap-2">
+                    <BarChart3 className="h-4 w-4 text-[#FFC400]" />
+                    Lead Status Pipeline
+                  </h2>
+                  <div className="space-y-3">
+                    {LEAD_STATUSES.map((status) => {
+                      const count = leads.filter((l) => l.status === status).length;
+                      const pct = leads.length > 0 ? Math.round((count / leads.length) * 100) : 0;
+                      return (
+                        <div key={status} className="space-y-1">
+                          <div className="flex justify-between text-xs font-bold">
+                            <span className="text-[#111111]">{status}</span>
+                            <span className="text-[#666666]">{count} ({pct}%)</span>
+                          </div>
+                          <div className="h-2.5 w-full bg-[#F5F6F8] rounded-full overflow-hidden">
+                            <div
+                              className="h-full bg-[#FFC400] rounded-full transition-all duration-300"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Inventory by Season Chart */}
+                <div className="bg-white border border-[#E5E7EB] rounded-xl p-6">
+                  <h2 className="text-base font-extrabold text-[#111111] mb-4 flex items-center gap-2">
+                    <Package className="h-4 w-4 text-[#FFC400]" />
+                    Tyre Inventory by Category
+                  </h2>
+                  <div className="space-y-3">
+                    {[
+                      { label: 'Winter Tyres', key: 'winter' },
+                      { label: 'All-Weather Tyres', key: 'all-weather' },
+                      { label: 'All-Season Tyres', key: 'all-season' },
+                      { label: 'Truck & SUV Tyres', key: 'truck-suv' },
+                    ].map((cat) => {
+                      const count = products.filter((p) => p.season === cat.key).length;
+                      const pct = products.length > 0 ? Math.round((count / products.length) * 100) : 0;
+                      return (
+                        <div key={cat.key} className="space-y-1">
+                          <div className="flex justify-between text-xs font-bold">
+                            <span className="text-[#111111]">{cat.label}</span>
+                            <span className="text-[#666666]">{count} tyres ({pct}%)</span>
+                          </div>
+                          <div className="h-2.5 w-full bg-[#F5F6F8] rounded-full overflow-hidden">
+                            <div
+                              className="h-full bg-[#111111] rounded-full transition-all duration-300"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+
+          {tab === 'leads' && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center gap-2">
+                {cities.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => setSelectedCity(c)}
+                    className={`px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer ${
+                      selectedCity === c
+                        ? 'bg-[#111111] text-[#FFC400]'
+                        : 'bg-white text-[#666666] border border-[#E5E7EB]'
+                    }`}
+                  >
+                    {c === 'All' ? 'All Cities' : c}
+                  </button>
+                ))}
+              </div>
+              <div className="bg-white border border-[#E5E7EB] rounded-xl overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-[#111111] text-white text-xs uppercase">
+                    <tr>
+                      <th className="px-4 py-3">Lead ID</th>
+                      <th className="px-4 py-3">Customer</th>
+                      <th className="px-4 py-3">City / Province</th>
+                      <th className="px-4 py-3">Interest</th>
+                      <th className="px-4 py-3">Status</th>
+                      <th className="px-4 py-3">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E5E7EB]">
+                    {filteredLeads.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="px-4 py-8 text-center text-[#666666]">
+                          No leads found for this selection.
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredLeads.map((lead) => (
+                        <tr key={lead._id} className="hover:bg-[#F5F6F8]">
+                          <td className="px-4 py-3 font-mono text-xs font-bold">{lead.leadId}</td>
+                          <td className="px-4 py-3">
+                            <div className="font-bold text-[#111111]">{lead.fullName}</div>
+                            <div className="text-xs text-[#666666]">
+                              {lead.email} &middot; {lead.phone}
+                            </div>
+                          </td>
+                          <td className="px-4 py-3 text-xs">
+                            <div className="font-bold text-[#111111]">{lead.city || 'Toronto'}</div>
+                            <div className="text-[#666666]">
+                              {lead.province} ({lead.postalCode})
+                            </div>
+                          </td>
+                          <td className="px-4 py-3 text-xs">
+                            {lead.interestedIn || lead.tireSize || lead.source}
+                          </td>
+                          <td className="px-4 py-3">
+                            <select
+                              value={lead.status}
+                              onChange={(e) =>
+                                handleStatusChange(lead._id, e.target.value as LeadStatus)
+                              }
+                              className="input-field py-1 px-2 text-xs w-auto"
+                            >
+                              {LEAD_STATUSES.map((st) => (
+                                <option key={st} value={st}>
+                                  {st}
+                                </option>
+                              ))}
+                            </select>
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => setSelectedLead(lead)}
+                                className="p-1.5 text-[#111111] hover:bg-[#FFC400]/20 rounded cursor-pointer"
+                                aria-label="View lead details"
+                              >
+                                <Eye className="h-4 w-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteLead(lead._id)}
+                                className="p-1.5 text-red-600 hover:bg-red-50 rounded cursor-pointer"
+                                aria-label="Delete lead"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {tab === 'products' && (
+            <div className="space-y-4">
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" size="sm" onClick={() => setShowAddCategory(true)}>
+                  <Plus className="h-4 w-4" />
+                  Add Category
+                </Button>
+                <Button size="sm" onClick={() => setShowAddProduct(true)}>
+                  <Plus className="h-4 w-4" />
+                  Add Product
+                </Button>
+              </div>
+              <div className="bg-white border border-[#E5E7EB] rounded-xl overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-[#111111] text-white text-xs uppercase">
+                  <tr>
+                    <th className="px-4 py-3">SKU</th>
+                    <th className="px-4 py-3">Product</th>
+                    <th className="px-4 py-3">Size</th>
+                    <th className="px-4 py-3">Price (CAD)</th>
+                    <th className="px-4 py-3">Stock</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E5E7EB]">
+                  {products.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="px-4 py-8 text-center text-[#666666]">
+                        No products in database yet.
+                      </td>
+                    </tr>
+                  ) : (
+                    products.map((product) => (
+                      <tr key={product._id} className="hover:bg-[#F5F6F8]">
+                        <td className="px-4 py-3 font-mono text-xs">{product.sku}</td>
+                        <td className="px-4 py-3 font-bold text-[#111111]">{product.name}</td>
+                        <td className="px-4 py-3 font-mono text-xs">{product.size.formatted}</td>
+                        <td className="px-4 py-3 font-bold">${product.priceCAD.toFixed(2)}</td>
+                        <td className="px-4 py-3">{product.stock}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+              </div>
+            </div>
+          )}
+          {tab === 'categories' && (
+            <div className="bg-white border border-[#E5E7EB] rounded-xl p-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-extrabold text-[#111111]">Tyre Categories</h2>
+                <Button size="sm" onClick={() => setShowAddCategory(true)}>
+                  <Plus className="h-4 w-4" />
+                  Add Category
+                </Button>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {categories.map((cat) => (
+                  <div key={cat._id} className="p-4 bg-[#F5F6F8] border border-[#E5E7EB] rounded-lg">
+                    <div className="font-extrabold text-[#111111]">{cat.name}</div>
+                    <div className="text-xs text-[#666666] mt-1">{cat.description}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {tab === 'cities' && (
+            <div className="bg-white border border-[#E5E7EB] rounded-xl p-6 space-y-4">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-base font-extrabold text-[#111111]">Service Cities</h2>
+                <Button size="sm" onClick={() => setShowAddCity(true)}>
+                  <Plus className="h-4 w-4" />
+                  Add City
+                </Button>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                {cities.filter((c) => c !== 'All').map((city) => (
+                  <div key={city} className="p-4 bg-[#F5F6F8] border border-[#E5E7EB] rounded-lg font-bold text-[#111111]">
+                    {city}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {tab === 'blogs' && (
+            <div className="space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white border border-[#E5E7EB] rounded-xl p-4">
+                <div className="flex items-center gap-3">
+                  <span className="text-sm font-extrabold text-[#111111]">
+                    Total Blogs: {blogs.length}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={blogSearch}
+                    onChange={(e) => setBlogSearch(e.target.value)}
+                    placeholder="Search blogs..."
+                    className="input-field py-1.5 px-3 text-xs w-48"
+                  />
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      setEditingBlogId(null);
+                      setBlogForm({
+                        title: '',
+                        slug: '',
+                        category: 'Tyre Guide',
+                        image: '/images/categories/winter-tyres.jpg',
+                        excerpt: '',
+                        content: '<h2>Heading</h2><p>Write your article content here...</p>',
+                        readTime: '4 min read',
+                        publishedAt: new Date().toISOString().slice(0, 10),
+                        metaTitle: '',
+                        metaDescription: '',
+                        faqs: [{ question: '', answer: '' }],
+                      });
+                      setShowBlogModal(true);
+                    }}
+                  >
+                    <Plus className="h-4 w-4" />
+                    Add Blog
+                  </Button>
+                </div>
+              </div>
+
+              <div className="bg-white border border-[#E5E7EB] rounded-xl overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-[#111111] text-white text-xs uppercase">
+                    <tr>
+                      <th className="px-4 py-3">Title</th>
+                      <th className="px-4 py-3">Category</th>
+                      <th className="px-4 py-3">Slug</th>
+                      <th className="px-4 py-3">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E5E7EB]">
+                    {blogs
+                      .filter((b) => !blogSearch.trim() || b.title.toLowerCase().includes(blogSearch.toLowerCase()))
+                      .map((b) => (
+                        <tr key={b._id} className="hover:bg-[#F5F6F8]">
+                          <td className="px-4 py-3 font-bold text-[#111111]">{b.title}</td>
+                          <td className="px-4 py-3 text-xs">{b.category || 'Tyre Guide'}</td>
+                          <td className="px-4 py-3 font-mono text-xs text-[#666666]">/blog/{b.slug}</td>
+                          <td className="px-4 py-3 flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingBlogId(b._id);
+                                setBlogForm({
+                                  title: b.title || '',
+                                  slug: b.slug || '',
+                                  category: b.category || 'Tyre Guide',
+                                  image: b.image || '/images/hero-bg.jpg',
+                                  excerpt: b.excerpt || '',
+                                  content: b.content || '',
+                                  readTime: b.readTime || '4 min read',
+                                  publishedAt: (b.publishedAt || b.createdAt || new Date().toISOString()).slice(0, 10),
+                                  metaTitle: b.seo?.metaTitle || '',
+                                  metaDescription: b.seo?.metaDescription || '',
+                                  faqs: b.faqs?.length ? b.faqs : [{ question: '', answer: '' }],
+                                });
+                                setShowBlogModal(true);
+                              }}
+                              className="text-xs font-bold text-[#111111] hover:underline cursor-pointer"
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                if (!token) return;
+                                await apiRequest(`${API_ENDPOINTS.BLOGS}/${b._id}`, {
+                                  method: 'DELETE',
+                                  headers: { Authorization: `Bearer ${token}` },
+                                });
+                                toast.success('Blog deleted');
+                                loadDashboard(token);
+                              }}
+                              className="p-1 text-red-600 hover:bg-red-50 rounded cursor-pointer"
+                              aria-label="Delete blog"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {tab === 'announcement' && (
+            <div className="bg-white border border-[#E5E7EB] rounded-xl p-6 space-y-5 max-w-2xl">
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-extrabold text-[#111111]">Top Offer Announcement Bar</h2>
+                <span
+                  className={`px-3 py-1 rounded-full text-xs font-extrabold ${
+                    offerEnabled ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
+                  }`}
+                >
+                  {offerEnabled ? 'Active' : 'Deactive'}
+                </span>
+              </div>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  localStorage.setItem('toortire_offer_text', offerText);
+                  localStorage.setItem('toortire_offer_enabled', String(offerEnabled));
+                  toast.success(`Offer bar ${offerEnabled ? 'activated' : 'deactivated'} & saved!`);
+                }}
+                className="space-y-4"
+              >
+                <div>
+                  <label className="block text-xs font-bold uppercase text-[#111111] mb-1.5">
+                    Offer Banner Text
+                  </label>
+                  <input
+                    type="text"
+                    value={offerText}
+                    onChange={(e) => setOfferText(e.target.value)}
+                    placeholder="e.g. Winter Offer: Free Shipping on 4+ Tyres!"
+                    className="input-field"
+                  />
+                </div>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setOfferEnabled(true)}
+                    className={`px-4 py-2 rounded-md text-xs font-bold cursor-pointer ${
+                      offerEnabled ? 'bg-green-600 text-white' : 'bg-[#F5F6F8] text-[#666666] border border-[#E5E7EB]'
+                    }`}
+                  >
+                    Active (Show)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setOfferEnabled(false)}
+                    className={`px-4 py-2 rounded-md text-xs font-bold cursor-pointer ${
+                      !offerEnabled ? 'bg-red-600 text-white' : 'bg-[#F5F6F8] text-[#666666] border border-[#E5E7EB]'
+                    }`}
+                  >
+                    Deactive (Hide)
+                  </button>
+                </div>
+                <Button type="submit" size="md">Save Offer Bar</Button>
+              </form>
+            </div>
+          )}
+
+          {tab === 'home' && <HomeCmsEditor token={token || ''} />}
+
+          {tab === 'brands' && (
+            <div className="bg-white border border-[#E5E7EB] rounded-xl p-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-extrabold text-[#111111]">Active Partner Brands</h2>
+                <Button size="sm" onClick={() => setShowAddPartner(true)}>
+                  <Plus className="h-4 w-4" />
+                  Add Partner
+                </Button>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                {brands.map((b) => (
+                  <div key={b._id} className="p-4 bg-[#F5F6F8] border border-[#E5E7EB] rounded-lg">
+                    <div className="font-extrabold text-[#111111]">{b.name}</div>
+                    {b.country && <div className="text-xs text-[#666666]">{b.country}</div>}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Add Product Modal */}
+      {showAddProduct && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-black/60" onClick={() => setShowAddProduct(false)} />
+          <div className="relative z-10 w-full max-w-lg bg-white rounded-xl shadow-2xl border border-[#E5E7EB] p-6 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-extrabold text-[#111111]">Add New Tyre Product</h2>
+              <button type="button" onClick={() => setShowAddProduct(false)} className="p-1 cursor-pointer">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <form onSubmit={handleCreateProduct} className="space-y-3">
+              <input
+                type="text"
+                required
+                placeholder="Tyre Name (e.g. Michelin X-Ice Snow)"
+                value={newProduct.name}
+                onChange={(e) => setNewProduct({ ...newProduct, name: e.target.value })}
+                className="input-field"
+              />
+              <div className="grid grid-cols-2 gap-3">
+                <input
+                  type="text"
+                  required
+                  placeholder="SKU (e.g. TT-WIN-101)"
+                  value={newProduct.sku}
+                  onChange={(e) => setNewProduct({ ...newProduct, sku: e.target.value })}
+                  className="input-field"
+                />
+                <select
+                  value={newProduct.season}
+                  onChange={(e) => setNewProduct({ ...newProduct, season: e.target.value })}
+                  className="input-field"
+                >
+                  <option value="winter">Winter Tyres</option>
+                  <option value="all-weather">All-Weather Tyres</option>
+                  <option value="all-season">All-Season Tyres</option>
+                  <option value="truck-suv">Truck &amp; SUV Tyres</option>
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <select
+                  value={newProduct.brand}
+                  onChange={(e) => setNewProduct({ ...newProduct, brand: e.target.value })}
+                  className="input-field"
+                >
+                  {brands.map((b) => (
+                    <option key={b._id} value={b._id}>{b.name}</option>
+                  ))}
+                </select>
+                <select
+                  value={newProduct.category}
+                  onChange={(e) => setNewProduct({ ...newProduct, category: e.target.value })}
+                  className="input-field"
+                >
+                  {categories.map((c) => (
+                    <option key={c._id} value={c._id}>{c.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <input
+                  type="number"
+                  required
+                  placeholder="Width (225)"
+                  value={newProduct.width}
+                  onChange={(e) => setNewProduct({ ...newProduct, width: e.target.value })}
+                  className="input-field"
+                />
+                <input
+                  type="number"
+                  required
+                  placeholder="Ratio (65)"
+                  value={newProduct.aspectRatio}
+                  onChange={(e) => setNewProduct({ ...newProduct, aspectRatio: e.target.value })}
+                  className="input-field"
+                />
+                <input
+                  type="number"
+                  required
+                  placeholder="Rim (17)"
+                  value={newProduct.rimDiameter}
+                  onChange={(e) => setNewProduct({ ...newProduct, rimDiameter: e.target.value })}
+                  className="input-field"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <input
+                  type="number"
+                  step="0.01"
+                  required
+                  placeholder="Price CAD"
+                  value={newProduct.priceCAD}
+                  onChange={(e) => setNewProduct({ ...newProduct, priceCAD: e.target.value })}
+                  className="input-field"
+                />
+                <input
+                  type="number"
+                  required
+                  placeholder="Stock"
+                  value={newProduct.stock}
+                  onChange={(e) => setNewProduct({ ...newProduct, stock: e.target.value })}
+                  className="input-field"
+                />
+              </div>
+              <input
+                type="text"
+                placeholder="Image path (e.g. /images/categories/winter-tyres.jpg)"
+                value={newProduct.image}
+                onChange={(e) => setNewProduct({ ...newProduct, image: e.target.value })}
+                className="input-field"
+              />
+              <textarea
+                rows={2}
+                placeholder="Short description..."
+                value={newProduct.description}
+                onChange={(e) => setNewProduct({ ...newProduct, description: e.target.value })}
+                className="input-field"
+              />
+              <Button type="submit" size="lg" className="w-full">
+                Save &amp; Publish Product
+              </Button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Add Category Modal */}
+      {showAddCategory && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-black/60" onClick={() => setShowAddCategory(false)} />
+          <div className="relative z-10 w-full max-w-md bg-white rounded-xl shadow-2xl border border-[#E5E7EB] p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-extrabold text-[#111111]">Add New Category</h2>
+              <button type="button" onClick={() => setShowAddCategory(false)} className="p-1 cursor-pointer">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <form onSubmit={handleCreateCategory} className="space-y-3">
+              <input
+                type="text"
+                required
+                placeholder="Category Name (e.g. Performance Tyres)"
+                value={newCategory.name}
+                onChange={(e) => setNewCategory({ ...newCategory, name: e.target.value })}
+                className="input-field"
+              />
+              <input
+                type="text"
+                placeholder="Image path (e.g. /images/hero-bg.jpg)"
+                value={newCategory.image}
+                onChange={(e) => setNewCategory({ ...newCategory, image: e.target.value })}
+                className="input-field"
+              />
+              <textarea
+                rows={2}
+                placeholder="Category description..."
+                value={newCategory.description}
+                onChange={(e) => setNewCategory({ ...newCategory, description: e.target.value })}
+                className="input-field"
+              />
+              <Button type="submit" size="lg" className="w-full">
+                Save Category
+              </Button>
+            </form>
+          </div>
+        </div>
+      )}
+      {/* Lead Details Modal */}
+      {selectedLead && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-black/60" onClick={() => setSelectedLead(null)} />
+          <div className="relative z-10 w-full max-w-lg bg-white rounded-xl shadow-2xl border border-[#E5E7EB] p-6 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#E5E7EB]">
+              <div>
+                <h2 className="text-lg font-extrabold text-[#111111]">Lead Details</h2>
+                <p className="text-xs font-mono text-[#666666]">{selectedLead.leadId}</p>
+              </div>
+              <button type="button" onClick={() => setSelectedLead(null)} className="p-1 cursor-pointer">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="space-y-3 text-sm">
+              <div className="grid grid-cols-2 gap-3">
+                <div><span className="text-xs text-[#666666] block">Name</span><strong>{selectedLead.fullName}</strong></div>
+                <div><span className="text-xs text-[#666666] block">Status</span><strong>{selectedLead.status}</strong></div>
+                <div><span className="text-xs text-[#666666] block">Email</span><strong>{selectedLead.email}</strong></div>
+                <div><span className="text-xs text-[#666666] block">Phone</span><strong>{selectedLead.phone}</strong></div>
+                <div><span className="text-xs text-[#666666] block">City</span><strong>{selectedLead.city || 'Toronto'}</strong></div>
+                <div><span className="text-xs text-[#666666] block">Province &amp; Postal</span><strong>{selectedLead.province} ({selectedLead.postalCode})</strong></div>
+              </div>
+              {(selectedLead.vehicleYear || selectedLead.vehicleMake || selectedLead.vehicleModel) && (
+                <div><span className="text-xs text-[#666666] block">Vehicle</span><strong>{[selectedLead.vehicleYear, selectedLead.vehicleMake, selectedLead.vehicleModel].filter(Boolean).join(' ')}</strong></div>
+              )}
+              {selectedLead.tireSize && (
+                <div><span className="text-xs text-[#666666] block">Tyre Size</span><strong>{selectedLead.tireSize}</strong></div>
+              )}
+              {selectedLead.interestedIn && (
+                <div><span className="text-xs text-[#666666] block">Interested In</span><strong>{selectedLead.interestedIn}</strong></div>
+              )}
+              {selectedLead.message && (
+                <div className="p-3 bg-[#F5F6F8] rounded-lg border border-[#E5E7EB]">
+                  <span className="text-xs text-[#666666] block mb-1">Message</span>
+                  <p className="text-xs text-[#111111]">{selectedLead.message}</p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Add / Edit Blog Modal */}
+      {showBlogModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-black/60" onClick={() => setShowBlogModal(false)} />
+          <div className="relative z-10 w-full max-w-2xl bg-white rounded-xl shadow-2xl border border-[#E5E7EB] p-6 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#E5E7EB]">
+              <h2 className="text-lg font-extrabold text-[#111111]">
+                {editingBlogId ? 'Edit Blog Article' : 'Add New Blog Article'}
+              </h2>
+              <button type="button" onClick={() => setShowBlogModal(false)} className="p-1 cursor-pointer">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!token) return;
+                const payload = {
+                  title: blogForm.title,
+                  slug:
+                    blogForm.slug ||
+                    blogForm.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),
+                  category: blogForm.category,
+                  image: blogForm.image,
+                  excerpt: blogForm.excerpt,
+                  content: blogForm.content,
+                  readTime: blogForm.readTime,
+                  publishedAt: blogForm.publishedAt,
+                  faqs: blogForm.faqs.filter((f) => f.question.trim() && f.answer.trim()),
+                  seo: {
+                    metaTitle: blogForm.metaTitle,
+                    metaDescription: blogForm.metaDescription,
+                  },
+                };
+                try {
+                  if (editingBlogId) {
+                    await apiRequest(`${API_ENDPOINTS.BLOGS}/${editingBlogId}`, {
+                      method: 'PUT',
+                      headers: { Authorization: `Bearer ${token}` },
+                      body: JSON.stringify(payload),
+                    });
+                    toast.success('Blog updated!');
+                  } else {
+                    await apiRequest(API_ENDPOINTS.BLOGS, {
+                      method: 'POST',
+                      headers: { Authorization: `Bearer ${token}` },
+                      body: JSON.stringify(payload),
+                    });
+                    toast.success('Blog published!');
+                  }
+                  setShowBlogModal(false);
+                  loadDashboard(token);
+                } catch (err) {
+                  toast.error(err instanceof Error ? err.message : 'Failed to save blog');
+                }
+              }}
+              className="space-y-4"
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#111111] mb-1.5">
+                    Article Title *
+                  </label>
+                  <input
+                    required
+                    placeholder="e.g. Best Winter Tyres for Canadian Highways"
+                    value={blogForm.title}
+                    onChange={(e) => {
+                      const title = e.target.value;
+                      setBlogForm((prev) => ({
+                        ...prev,
+                        title,
+                        slug: editingBlogId
+                          ? prev.slug
+                          : title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),
+                      }));
+                    }}
+                    className="input-field"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#111111] mb-1.5">
+                    URL Slug *
+                  </label>
+                  <input
+                    required
+                    placeholder="e.g. best-winter-tyres-canada"
+                    value={blogForm.slug}
+                    onChange={(e) => setBlogForm({ ...blogForm, slug: e.target.value })}
+                    className="input-field font-mono text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#111111] mb-1.5">
+                    Category
+                  </label>
+                  <input
+                    placeholder="e.g. Winter Driving"
+                    value={blogForm.category}
+                    onChange={(e) => setBlogForm({ ...blogForm, category: e.target.value })}
+                    className="input-field"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#111111] mb-1.5">
+                    Cover Image URL
+                  </label>
+                  <input
+                    placeholder="/images/categories/winter-tyres.jpg"
+                    value={blogForm.image}
+                    onChange={(e) => setBlogForm({ ...blogForm, image: e.target.value })}
+                    className="input-field"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#111111] mb-1.5">
+                    Publish Date
+                  </label>
+                  <input
+                    type="date"
+                    value={blogForm.publishedAt}
+                    onChange={(e) => setBlogForm({ ...blogForm, publishedAt: e.target.value })}
+                    className="input-field"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#111111] mb-1.5">
+                    Read Time
+                  </label>
+                  <input
+                    placeholder="e.g. 4 min read"
+                    value={blogForm.readTime}
+                    onChange={(e) => setBlogForm({ ...blogForm, readTime: e.target.value })}
+                    className="input-field"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[#111111] mb-1.5">
+                  Short Summary / Excerpt *
+                </label>
+                <input
+                  required
+                  placeholder="Brief 1-2 sentence summary shown on blog cards..."
+                  value={blogForm.excerpt}
+                  onChange={(e) => setBlogForm({ ...blogForm, excerpt: e.target.value })}
+                  className="input-field"
+                />
+              </div>
+
+              {/* React Quill WYSIWYG Editor */}
+              <div>
+                <label className="block text-xs font-bold text-[#111111] mb-1.5">
+                  Article Content
+                </label>
+                <div className="bg-white rounded-lg overflow-hidden border border-[#E5E7EB]">
+                  <ReactQuill
+                    theme="snow"
+                    value={blogForm.content}
+                    onChange={(val) => setBlogForm((prev) => ({ ...prev, content: val }))}
+                    modules={QUILL_MODULES}
+                    className="min-h-[200px]"
+                  />
+                </div>
+              </div>
+
+              {/* FAQ Builder */}
+              <div className="p-3 bg-[#F5F6F8] rounded-lg border border-[#E5E7EB] space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-extrabold uppercase text-[#111111]">Blog FAQs</span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setBlogForm((prev) => ({
+                        ...prev,
+                        faqs: [...prev.faqs, { question: '', answer: '' }],
+                      }))
+                    }
+                    className="text-xs font-bold text-[#111111] underline cursor-pointer"
+                  >
+                    + Add FAQ
+                  </button>
+                </div>
+                {blogForm.faqs.map((faq, idx) => (
+                  <div key={idx} className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input
+                      placeholder="FAQ Question (H3)"
+                      value={faq.question}
+                      onChange={(e) => {
+                        const next = [...blogForm.faqs];
+                        next[idx].question = e.target.value;
+                        setBlogForm({ ...blogForm, faqs: next });
+                      }}
+                      className="input-field text-xs"
+                    />
+                    <input
+                      placeholder="FAQ Answer (Paragraph)"
+                      value={faq.answer}
+                      onChange={(e) => {
+                        const next = [...blogForm.faqs];
+                        next[idx].answer = e.target.value;
+                        setBlogForm({ ...blogForm, faqs: next });
+                      }}
+                      className="input-field text-xs"
+                    />
+                  </div>
+                ))}
+              </div>
+
+              {/* SEO Metadata */}
+              <div className="p-3 bg-[#F5F6F8] rounded-lg border border-[#E5E7EB] space-y-2">
+                <span className="text-xs font-extrabold uppercase text-[#111111] block">SEO Settings</span>
+                <input
+                  placeholder="SEO Meta Title"
+                  value={blogForm.metaTitle}
+                  onChange={(e) => setBlogForm({ ...blogForm, metaTitle: e.target.value })}
+                  className="input-field text-xs"
+                />
+                <textarea
+                  rows={2}
+                  placeholder="SEO Meta Description"
+                  value={blogForm.metaDescription}
+                  onChange={(e) => setBlogForm({ ...blogForm, metaDescription: e.target.value })}
+                  className="input-field text-xs"
+                />
+              </div>
+
+              <Button type="submit" size="lg" className="w-full">
+                {editingBlogId ? 'Update Blog' : 'Publish Blog'}
+              </Button>
+            </form>
+          </div>
+        </div>
+      )}
+      {/* Add City Modal */}
+      {showAddCity && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-black/60" onClick={() => setShowAddCity(false)} />
+          <div className="relative z-10 w-full max-w-md bg-white rounded-xl shadow-2xl border border-[#E5E7EB] p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-extrabold text-[#111111]">Add New Service City</h2>
+              <button type="button" onClick={() => setShowAddCity(false)} className="p-1 cursor-pointer">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <form
+              onSubmit={(e) => {
+                handleAddCity(e);
+                setShowAddCity(false);
+              }}
+              className="space-y-4"
+            >
+              <input
+                type="text"
+                required
+                value={newCityName}
+                onChange={(e) => setNewCityName(e.target.value)}
+                placeholder="City Name (e.g. Calgary, Vancouver)"
+                className="input-field"
+              />
+              <Button type="submit" size="lg" className="w-full">Save City</Button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Add Partner Modal */}
+      {showAddPartner && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-black/60" onClick={() => setShowAddPartner(false)} />
+          <div className="relative z-10 w-full max-w-md bg-white rounded-xl shadow-2xl border border-[#E5E7EB] p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-extrabold text-[#111111]">Add Partner Brand</h2>
+              <button type="button" onClick={() => setShowAddPartner(false)} className="p-1 cursor-pointer">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!token) return;
+                const form = e.currentTarget;
+                const fd = new FormData(form);
+                const name = String(fd.get('name') || '');
+                const country = String(fd.get('country') || '');
+                const description = String(fd.get('description') || '');
+                const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+                try {
+                  await apiRequest(API_ENDPOINTS.BRANDS, {
+                    method: 'POST',
+                    headers: { Authorization: `Bearer ${token}` },
+                    body: JSON.stringify({ name, slug, country, description }),
+                  });
+                  toast.success(`Partner "${name}" added!`);
+                  setShowAddPartner(false);
+                  loadDashboard(token);
+                } catch (err) {
+                  toast.error(err instanceof Error ? err.message : 'Failed to add partner');
+                }
+              }}
+              className="space-y-3"
+            >
+              <input name="name" required placeholder="Brand Name (e.g. Pirelli)" className="input-field" />
+              <input name="country" placeholder="Country (e.g. Italy)" className="input-field" />
+              <input name="description" placeholder="Short description..." className="input-field" />
+              <Button type="submit" size="lg" className="w-full">Save Partner</Button>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 120" fill="none" role="img" aria-label="TOOR TIRE">
+  <!-- TOOR -->
+  <text x="8" y="94" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="92" letter-spacing="-3" fill="#FFC400">TOOR</text>
+
+  <!-- Center Tire Icon -->
+  <g transform="translate(292, 6)">
+    <!-- Outer tire tread -->
+    <ellipse cx="44" cy="54" rx="34" ry="50" fill="#111111"/>
+    <!-- Left tread ribs -->
+    <path d="M22 14 C12 30, 12 78, 22 94" stroke="#FFFFFF" stroke-width="2.5" fill="none"/>
+    <path d="M16 26 L26 32 M13 38 L24 44 M12 50 L23 56 M13 62 L24 68 M16 74 L26 80" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M28 18 L35 26 M26 30 L34 38 M25 42 L33 50 M25 54 L33 62 M26 66 L34 74 M28 78 L35 86" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+    <!-- Tire sidewall & rim -->
+    <ellipse cx="52" cy="54" rx="22" ry="38" fill="#111111" stroke="#FFFFFF" stroke-width="2.5"/>
+    <ellipse cx="54" cy="54" rx="15" ry="27" fill="#FFFFFF"/>
+    <ellipse cx="55" cy="54" rx="11" ry="20" fill="#111111"/>
+    <ellipse cx="56" cy="54" rx="8" ry="15" fill="#FFFFFF"/>
+    <!-- Lug nuts -->
+    <circle cx="56" cy="43" r="1.8" fill="#111111"/>
+    <circle cx="61" cy="49" r="1.8" fill="#111111"/>
+    <circle cx="61" cy="59" r="1.8" fill="#111111"/>
+    <circle cx="56" cy="65" r="1.8" fill="#111111"/>
+    <circle cx="51" cy="59" r="1.8" fill="#111111"/>
+    <circle cx="51" cy="49" r="1.8" fill="#111111"/>
+    <!-- Center cap -->
+    <ellipse cx="56" cy="54" rx="2.5" ry="4" fill="#111111"/>
+  </g>
+
+  <!-- TIRE -->
+  <text x="382" y="94" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="92" letter-spacing="-3" fill="#FFC400">TIRE</text>
+</svg>
