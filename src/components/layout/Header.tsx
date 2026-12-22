@@ -108,16 +108,15 @@ export function Header() {
     router.push(`/search?q=${encodeURIComponent(q)}`);
   };
 
-  const isWhiteNav = scrolled && !isCitiesPage;
+  const isHomePage = pathname === '/';
+  const isWhiteNav = !isHomePage || scrolled;
 
   return (
     <header
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-        isCitiesPage
-          ? 'bg-[#111111] text-white border-b border-white/10 shadow-lg'
-          : scrolled
-            ? 'bg-white text-[#111111] border-b border-[#E5E7EB] shadow-md'
-            : 'bg-transparent text-white'
+        isWhiteNav
+          ? 'bg-white text-[#111111] border-b border-[#E5E7EB] shadow-md'
+          : 'bg-transparent text-white'
       }`}
     >
       {/* Announcement Bar */}
