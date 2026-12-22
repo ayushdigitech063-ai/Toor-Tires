@@ -1279,6 +1279,15 @@ export default function AdminDashboardPage() {
                 onChange={(e) => setNewCategory({ ...newCategory, description: e.target.value })}
                 className="input-field"
               />
+              <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#111111] cursor-pointer">
+                <input
+                  type="checkbox"
+                  name="showInFrontend"
+                  defaultChecked
+                  className="h-4 w-4 accent-[#111111] rounded"
+                />
+                <span>Show in Frontend (Home Page Bento Grid)</span>
+              </label>
               <Button type="submit" size="lg" className="w-full">
                 Save Category
               </Button>
