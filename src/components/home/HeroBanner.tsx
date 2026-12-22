@@ -90,6 +90,8 @@ export function HeroBanner({
       <div className="absolute inset-0">
         {activeSlides.map((slide, idx) => {
           const isActive = idx === activeIndex;
+          const isVideo =
+            /\.(mp4|webm|mov)(\?|$)/i.test(slide.image) || slide.image.includes('/video/upload/');
           return (
             <div
               key={slide.id}
@@ -97,19 +99,30 @@ export function HeroBanner({
                 isActive ? 'opacity-100 z-0' : 'opacity-0 -z-10'
               }`}
             >
-              <Image
-                src={slide.image}
-                alt={slide.titleBottom}
-                fill
-                priority={idx === 0}
-                className={`object-cover object-center transition-transform duration-[7000ms] ease-out ${
-                  isActive && isPlaying ? 'scale-110' : 'scale-100'
-                }`}
-              />
+              {isVideo ? (
+                <video
+                  src={slide.image}
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  className="h-full w-full object-cover object-center"
+                />
+              ) : (
+                <Image
+                  src={slide.image}
+                  alt={slide.titleBottom}
+                  fill
+                  priority={idx === 0}
+                  className={`object-cover object-center transition-transform duration-[7000ms] ease-out ${
+                    isActive && isPlaying ? 'scale-110' : 'scale-100'
+                  }`}
+                />
+              )}
             </div>
           );
         })}
-        <div className="absolute inset-0 bg-linear-to-r from-[#080808]/85 via-[#080808]/45 to-[#080808]/25 z-10" />
+        <div className="absolute inset-0 bg-linear-to-r from-[#080808]/60 via-[#080808]/35 to-[#080808]/20 z-10" />
         <div className="absolute inset-0 bg-linear-to-t from-[#080808]/80 via-transparent to-[#080808]/30 z-10" />
       </div>
 
