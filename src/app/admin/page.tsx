@@ -514,7 +514,7 @@ export default function AdminDashboardPage() {
                     <span className="text-[11px] text-[#666666]">{leads.length} total</span>
                   </div>
                   <div className="space-y-3">
-                    {(['new', 'contacted', 'quoted', 'closed'] as const).map((st) => {
+                    {(['New', 'Contacted', 'Qualified', 'Converted', 'Closed'] as const).map((st) => {
                       const count = leads.filter((l) => l.status === st).length;
                       const pct = leads.length ? Math.round((count / leads.length) * 100) : 0;
                       return (
