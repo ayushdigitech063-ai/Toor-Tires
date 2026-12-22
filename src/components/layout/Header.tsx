@@ -115,7 +115,7 @@ export function Header() {
     <header
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
         isWhiteNav
-          ? 'bg-white text-[#111111] border-b border-[#E5E7EB] shadow-md'
+          ? 'bg-[#111111] text-white border-b border-white/10 shadow-lg'
           : 'bg-transparent text-white'
       }`}
     >
@@ -156,21 +156,17 @@ export function Header() {
         {/* Logo */}
         <Link href="/" className="flex items-center shrink-0" aria-label="TOOR TIRE Home">
           <Image
-            src="/logos/toor-tire-logo.png"
+            src="/logos/toor-tiress.png"
             alt="TOOR TIRE"
-            width={180}
-            height={32}
+            width={400}
+            height={70}
             priority
-            className="h-5 sm:h-8 lg:h-9 w-auto max-w-[130px] sm:max-w-none object-contain"
+            className="h-9 sm:h-12 lg:h-14 w-auto max-w-[190px] sm:max-w-none object-contain"
           />
         </Link>
 
         {/* Desktop Nav */}
-        <nav
-          className={`hidden lg:flex items-center gap-7 text-sm font-semibold ${
-            isWhiteNav ? 'text-[#111111]' : 'text-white'
-          }`}
-        >
+        <nav className="hidden lg:flex items-center gap-7 text-sm font-semibold text-white">
           <Link href="/" className="hover:text-[#FFC400] transition-colors">
             Home
           </Link>
@@ -217,9 +213,7 @@ export function Header() {
         <div className="flex items-center gap-2 sm:gap-3">
           <a
             href={`tel:${selectedCity.tel}`}
-            className={`hidden xl:inline-flex items-center gap-1.5 text-sm font-semibold hover:text-[#FFC400] transition-colors px-2 py-2 ${
-              isWhiteNav ? 'text-[#111111]' : 'text-white'
-            }`}
+            className="hidden xl:inline-flex items-center gap-1.5 text-sm font-semibold text-white hover:text-[#FFC400] transition-colors px-2 py-2"
             aria-label={`Call TOOR TIRE ${selectedCity.label}`}
           >
             <Phone className="h-4 w-4 text-[#FFC400]" />
@@ -238,11 +232,7 @@ export function Header() {
           <button
             type="button"
             onClick={() => setQuoteModalOpen(true)}
-            className={`hidden sm:inline-flex items-center justify-center px-3.5 py-2 rounded-md text-sm font-bold border transition-colors cursor-pointer ${
-              isWhiteNav
-                ? 'border-[#111111]/25 text-[#111111] hover:bg-[#111111] hover:text-white'
-                : 'border-white/35 text-white hover:bg-white/10'
-            }`}
+            className="hidden sm:inline-flex items-center justify-center px-3.5 py-2 rounded-md text-sm font-bold border border-white/35 text-white hover:bg-[#FFC400] hover:text-[#111111] hover:border-[#FFC400] transition-colors cursor-pointer"
           >
             Get Quote
           </button>
@@ -251,9 +241,7 @@ export function Header() {
           <button
             type="button"
             onClick={() => setCityModalOpen(true)}
-            className={`p-2 rounded-md hover:text-[#FFC400] transition-colors cursor-pointer ${
-              isWhiteNav ? 'text-[#111111] hover:bg-[#F5F6F8]' : 'text-white hover:bg-white/10'
-            }`}
+            className="p-2 rounded-md text-white hover:text-[#FFC400] hover:bg-white/10 transition-colors cursor-pointer"
             aria-label="Select City"
             title="Select City"
           >
