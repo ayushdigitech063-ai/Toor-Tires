@@ -196,7 +196,7 @@ export function CatalogFlipBook() {
 
                 <div className="flex flex-col items-center text-center my-auto space-y-5">
                   <Image
-                    src="/logos/toor-tire-logo.png"
+                    src="/logos/toor-tire-logo.svg"
                     alt="TOOR TIRE"
                     width={220}
                     height={40}
@@ -279,7 +279,7 @@ export function CatalogFlipBook() {
               ) : (
                 <div className="bg-[#F5F6F8] border border-[#E5E7EB] p-8 flex flex-col items-center justify-center text-center">
                   <Image
-                    src="/logos/toor-tire-logo.png"
+                    src="/logos/toor-tire-logo.svg"
                     alt="TOOR TIRE"
                     width={160}
                     height={30}
@@ -300,7 +300,7 @@ export function CatalogFlipBook() {
               {/* Back Cover */}
               <div className="bg-[#080808] text-white p-8 flex flex-col items-center justify-center text-center border-4 border-[#FFC400] rounded-l-lg">
                 <Image
-                  src="/logos/toor-tire-logo.png"
+                  src="/logos/toor-tire-logo.svg"
                   alt="TOOR TIRE"
                   width={180}
                   height={32}
