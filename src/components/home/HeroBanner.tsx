@@ -225,7 +225,7 @@ export function HeroBanner({
         <div className="text-left">
           <span className="block text-[11px] text-gray-500 font-medium leading-tight">Find Tires</span>
           <span className="block text-sm font-extrabold text-[#111111] group-hover:text-[#FFC400] transition-colors leading-tight">
-            Truck
+            By Truck
           </span>
         </div>
         <ArrowRight className="h-4 w-4 text-[#111111] group-hover:translate-x-1 transition-transform shrink-0" />
