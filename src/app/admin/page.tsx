@@ -466,9 +466,34 @@ export default function AdminDashboardPage() {
               <RefreshCw className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Refresh</span>
             </Button>
-            <span className="bg-[#111111] text-[#FFC400] text-[11px] font-bold px-3 py-1.5 rounded-full">
-              Super Admin
-            </span>
+            <div className="relative group">
+              <button
+                type="button"
+                className="flex items-center gap-2 rounded-full bg-[#111111] text-[#FFC400] pl-1 pr-3 py-1 text-xs font-bold cursor-pointer"
+                aria-label="Admin profile menu"
+              >
+                <span className="h-7 w-7 rounded-full bg-[#FFC400] text-[#111111] font-extrabold flex items-center justify-center text-xs">
+                  A
+                </span>
+                <span className="hidden sm:inline">Super Admin</span>
+              </button>
+              <div className="absolute right-0 top-full pt-1.5 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-150 z-50">
+                <div className="w-52 bg-white border border-[#E5E7EB] rounded-xl shadow-lg p-3 space-y-2">
+                  <div className="pb-2 border-b border-[#E5E7EB]">
+                    <p className="text-xs font-bold text-[#111111]">Super Admin</p>
+                    <p className="text-[11px] text-[#666666] truncate">admin@toortire.ca</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-bold text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    <span>Sign Out</span>
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         </header>
 

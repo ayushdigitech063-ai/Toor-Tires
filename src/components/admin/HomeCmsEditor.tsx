@@ -49,6 +49,7 @@ export interface HomeConfigData {
     image: string;
     caption: string;
     platform: string;
+    link?: string;
   }>;
 }
 
@@ -456,8 +457,19 @@ export function HomeCmsEditor({ token }: { token: string }) {
                     <option value="LinkedIn">LinkedIn</option>
                   </select>
                 </div>
+                <input
+                  type="text"
+                  value={post.link || ''}
+                  onChange={(e) => {
+                    const next = [...config.socialPosts];
+                    next[idx].link = e.target.value;
+                    setConfig({ ...config, socialPosts: next });
+                  }}
+                  placeholder="Social Post Link (https://instagram.com/...)"
+                  className="input-field text-xs"
+                />
                 <ImageUploadField
-                  label={`Post ${idx + 1} Image`}
+                  label={`Post ${idx + 1} Image or Video URL`}
                   value={post.image}
                   token={token}
                   onChange={(url) => {

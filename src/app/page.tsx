@@ -596,41 +596,62 @@ export default function HomePage() {
         </Container></ScrollReveal>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-0">
-          {[
-            {
-              image: '/images/categories/winter-tyres.jpg',
-              caption: 'Control on both wet and snowy Canadian roads.',
-              platform: 'Instagram',
-            },
-            {
-              image: '/images/hero-bg.jpg',
-              caption: 'All-Weather performance built for every season.',
-              platform: 'Instagram',
-            },
-            {
-              image: '/images/categories/truck-suv-tyres.jpg',
-              caption: 'Commercial & Fleet 11R22.5 ready for dispatch.',
-              platform: 'LinkedIn',
-            },
-            {
-              image: '/images/categories/winter-tyres.jpg',
-              caption: '3PMSF Certified Winter Grip across Canada.',
-              platform: 'Instagram',
-            },
-          ].map((post, idx) => (
-            <a
-              key={idx}
-              href="https://instagram.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="relative aspect-square overflow-hidden group bg-[#111111] block"
-            >
-              <Image
-                src={post.image}
-                alt={post.caption}
-                fill
-                className="object-cover object-center group-hover:scale-110 transition-transform duration-500"
-              />
+          {(homeConfig?.socialPosts?.length
+            ? homeConfig.socialPosts
+            : [
+                {
+                  image: '/images/categories/winter-tyres.jpg',
+                  caption: 'Control on both wet and snowy Canadian roads.',
+                  platform: 'Instagram',
+                  link: 'https://instagram.com',
+                },
+                {
+                  image: '/images/hero-bg.jpg',
+                  caption: 'All-Weather performance built for every season.',
+                  platform: 'Instagram',
+                  link: 'https://instagram.com',
+                },
+                {
+                  image: '/images/categories/truck-suv-tyres.jpg',
+                  caption: 'Commercial & Fleet 11R22.5 ready for dispatch.',
+                  platform: 'LinkedIn',
+                  link: 'https://linkedin.com',
+                },
+                {
+                  image: '/images/categories/winter-tyres.jpg',
+                  caption: '3PMSF Certified Winter Grip across Canada.',
+                  platform: 'Instagram',
+                  link: 'https://instagram.com',
+                },
+              ]
+          ).map((post, idx) => {
+            const isVideo =
+              /\.(mp4|webm|mov)(\?|$)/i.test(post.image) || post.image.includes('/video/upload/');
+            return (
+              <a
+                key={idx}
+                href={post.link || 'https://instagram.com'}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="relative aspect-square overflow-hidden group bg-[#111111] block"
+              >
+                {isVideo ? (
+                  <video
+                    src={post.image}
+                    autoPlay
+                    loop
+                    muted
+                    playsInline
+                    className="h-full w-full object-cover object-center group-hover:scale-110 transition-transform duration-500"
+                  />
+                ) : (
+                  <Image
+                    src={post.image}
+                    alt={post.caption}
+                    fill
+                    className="object-cover object-center group-hover:scale-110 transition-transform duration-500"
+                  />
+                )}
               <div className="absolute inset-0 bg-linear-to-t from-black/75 via-black/15 to-transparent opacity-80 group-hover:opacity-100 transition-opacity duration-300" />
               <span className="absolute top-3.5 right-3.5 p-2 rounded-full bg-black/45 backdrop-blur-xs text-white/95 group-hover:text-[#FFC400] transition-colors">
                 {post.platform === 'LinkedIn' ? (
@@ -650,8 +671,9 @@ export default function HomePage() {
                   {post.caption}
                 </p>
               </div>
-            </a>
-          ))}
+              </a>
+            );
+          })}
         </div>
       </section>
 
