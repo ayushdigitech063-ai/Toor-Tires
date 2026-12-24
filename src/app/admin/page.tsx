@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { HomeCmsEditor } from '@/components/admin/HomeCmsEditor';
 import { CitiesManager } from '@/components/admin/CitiesManager';
+import { AdminsManager } from '@/components/admin/AdminsManager';
 import toast from 'react-hot-toast';
 import { apiRequest } from '@/lib/api/client';
 import { API_ENDPOINTS } from '@/lib/api/endpoints';
@@ -51,7 +52,7 @@ const DEFAULT_CITIES = ['All', 'Toronto', 'Brampton', 'Mississauga', 'Surrey', '
 export default function AdminDashboardPage() {
   const router = useRouter();
   const [token, setToken] = useState<string | null>(null);
-  const [tab, setTab] = useState<'overview' | 'leads' | 'products' | 'categories' | 'cities' | 'blogs' | 'announcement' | 'brands' | 'home'>('overview');
+  const [tab, setTab] = useState<'overview' | 'leads' | 'products' | 'categories' | 'cities' | 'blogs' | 'announcement' | 'brands' | 'home' | 'admins'>('overview');
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [offerText, setOfferText] = useState('Canada-Wide Shipping Available');
   const [offerEnabled, setOfferEnabled] = useState(true);
@@ -393,6 +394,19 @@ export default function AdminDashboardPage() {
           >
             <LayoutTemplate className="h-4 w-4" />
             Home Page
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setTab('admins')}
+            className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-bold transition-colors cursor-pointer ${
+              tab === 'admins'
+                ? 'bg-[#FFC400] text-[#111111]'
+                : 'text-gray-300 hover:bg-white/10 hover:text-white'
+            }`}
+          >
+            <Users className="h-4 w-4" />
+            Admins
           </button>
         </nav>
 
@@ -979,6 +993,8 @@ export default function AdminDashboardPage() {
           )}
 
           {tab === 'home' && <HomeCmsEditor token={token || ''} />}
+
+          {tab === 'admins' && <AdminsManager />}
 
           {tab === 'brands' && (
             <div className="bg-white border border-[#E5E7EB] rounded-xl p-6 space-y-4">
