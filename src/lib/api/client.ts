@@ -1,5 +1,5 @@
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5000/api/v1';
+  process.env.NEXT_PUBLIC_API_BASE_URL || 'https://toor-tire-backend.onrender.com/api/v1';
 
 export class ApiError extends Error {
   status: number;
