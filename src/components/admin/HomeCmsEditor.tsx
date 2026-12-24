@@ -454,6 +454,8 @@ export function HomeCmsEditor({ token }: { token: string }) {
                     className="input-field text-xs"
                   >
                     <option value="Instagram">Instagram</option>
+                    <option value="Facebook">Facebook</option>
+                    <option value="TikTok">TikTok</option>
                     <option value="LinkedIn">LinkedIn</option>
                   </select>
                 </div>

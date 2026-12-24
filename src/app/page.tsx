@@ -38,7 +38,7 @@ import { Button } from '@/components/ui/Button';
 
 const CATEGORY_CARDS = [
   {
-    name: 'Winter Tyres',
+    name: 'Winter Tires',
     href: '/winter-tyres',
     description: 'Engineered for deep snow, ice, and sub-zero Canadian winter roads.',
     icon: Snowflake,
@@ -46,7 +46,7 @@ const CATEGORY_CARDS = [
     image: '/images/categories/winter-tyres.jpg',
   },
   {
-    name: 'All-Weather Tyres',
+    name: 'All-Weather Tires',
     href: '/all-weather-tyres',
     description: 'Year-round versatility with severe snow certification for all seasons.',
     icon: CloudSun,
@@ -54,7 +54,7 @@ const CATEGORY_CARDS = [
     image: '/images/hero-bg.jpg',
   },
   {
-    name: 'All-Season Tyres',
+    name: 'All-Season Tires',
     href: '/all-season-tyres',
     description: 'Quiet highway comfort, wet traction, and long tread life.',
     icon: Sun,
@@ -62,7 +62,7 @@ const CATEGORY_CARDS = [
     image: '/images/hero-bg.jpg',
   },
   {
-    name: 'Truck & SUV Tyres',
+    name: 'Truck & SUV Tires',
     href: '/truck-suv-tyres',
     description: 'Heavy-duty durability and load capacity for pickups and SUVs.',
     icon: Truck,
@@ -74,12 +74,12 @@ const CATEGORY_CARDS = [
 const WHY_CHOOSE_ITEMS = [
   {
     title: 'Quality Products',
-    description: 'Genuine tyres from trusted global manufacturers built for Canadian conditions.',
+    description: 'Genuine Tires from trusted global manufacturers built for Canadian conditions.',
     icon: Award,
   },
   {
     title: 'Expert Support',
-    description: 'Knowledgeable tyre specialists ready to help with fitment and sizing.',
+    description: 'Knowledgeable Tire specialists ready to help with fitment and sizing.',
     icon: Headphones,
   },
   {
@@ -89,7 +89,7 @@ const WHY_CHOOSE_ITEMS = [
   },
   {
     title: 'Warranty Support',
-    description: 'Manufacturer treadwear and workmanship warranties on eligible tyres.',
+    description: 'Manufacturer treadwear and workmanship warranties on eligible Tires.',
     icon: ShieldCheck,
   },
 ];
@@ -171,8 +171,12 @@ export default function HomePage() {
             <ScrollReveal direction="left" delayMs={50} className="bg-[#080808] text-white p-7 sm:p-8 flex flex-col justify-between min-h-[220px] relative overflow-hidden group">
               <div className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-[200%] transition-transform duration-1000 bg-linear-to-r from-transparent via-white/15 to-transparent skew-x-[-20deg]" />
               <h2 className="font-heading text-2xl sm:text-3xl font-black leading-tight tracking-tight text-white">
-                Drive with confidence, no matter the{' '}
-                <span className="text-[#FFC400]">condition.</span>
+                {homeConfig?.bentoStatement || (
+                  <>
+                    Drive with confidence, no matter the{' '}
+                    <span className="text-[#FFC400]">condition.</span>
+                  </>
+                )}
               </h2>
               <span className="text-xs font-bold uppercase tracking-widest text-[#FFC400] mt-4">
                 TOOR TIRE Canada
@@ -288,7 +292,7 @@ export default function HomePage() {
               },
               {
                 name: 'SMART Flex DL12',
-                desc: 'Longer mileage & high-traction commercial tyre',
+                desc: 'Longer mileage & high-traction commercial Tire',
                 image: '/images/categories/truck-suv-tyres.jpg',
                 href: '/truck-suv-tyres',
               },
@@ -328,12 +332,12 @@ export default function HomePage() {
         </Container></ScrollReveal>
       </section>
 
-      {/* F. Popular Tyre Brands */}
+      {/* F. Popular Tire Brands */}
       {brands.length > 0 && (
         <section className="py-14 bg-[#F5F6F8] border-y border-[#E5E7EB]">
           <ScrollReveal><Container>
             <SectionHeading
-              title="Popular Tyre Brands"
+              title="Popular Tire Brands"
               align="center"
               className="mb-4"
             />
@@ -348,7 +352,7 @@ export default function HomePage() {
           <div className="flex flex-col items-center text-center gap-3 mb-10">
             <SectionHeading
               eyebrow="Top Rated Inventory"
-              title="Featured Tyres"
+              title="Featured Tires"
               subtitle="API-driven live inventory priced in Canadian Dollars (CAD)."
             />
             <Link
@@ -359,7 +363,7 @@ export default function HomePage() {
             </Link>
           </div>
 
-          {/* Interactive 3D Tyre Catalogue Book */}
+          {/* Interactive 3D Tire Catalogue Book */}
           <div>
             <BrandCatalogueShowcase />
           </div>
@@ -372,7 +376,7 @@ export default function HomePage() {
           <div className="flex flex-col items-center text-center gap-3 mb-10">
             <SectionHeading
               eyebrow="Professional Care"
-              title="Tyre & Wheel Services"
+              title="Tire & Wheel Services"
               subtitle="Complete installation, balancing, alignment, and inspection services."
             />
             <Link
@@ -389,8 +393,8 @@ export default function HomePage() {
               : [
                   {
                     _id: '1',
-                    name: 'Tyre Installation',
-                    slug: 'tyre-installation',
+                    name: 'Tire Installation',
+                    slug: 'Tire-installation',
                     shortDescription: 'Precision mounting, valve stem check, and torque-checked installation.',
                   },
                   {
@@ -403,18 +407,18 @@ export default function HomePage() {
                     _id: '3',
                     name: 'Wheel Alignment',
                     slug: 'wheel-alignment',
-                    shortDescription: 'Four-wheel laser alignment for straight tracking and even tyre wear.',
+                    shortDescription: 'Four-wheel laser alignment for straight tracking and even Tire wear.',
                   },
                   {
                     _id: '4',
-                    name: 'Tyre Inspection',
-                    slug: 'tyre-inspection',
+                    name: 'Tire Inspection',
+                    slug: 'Tire-inspection',
                     shortDescription: 'Detailed tread depth, sidewall, and air pressure safety checks.',
                   },
                   {
                     _id: '5',
-                    name: 'Tyre Maintenance',
-                    slug: 'tyre-maintenance',
+                    name: 'Tire Maintenance',
+                    slug: 'Tire-maintenance',
                     shortDescription: 'Seasonal rotations, flat repairs, and TPMS sensor service.',
                   },
                 ]
@@ -552,11 +556,11 @@ export default function HomePage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {[
               { city: 'Toronto', province: 'Ontario', href: '/city/toronto', note: 'Same-day dispatch & GTA fitment partners' },
-              { city: 'Vancouver', province: 'British Columbia', href: '/city/vancouver', note: 'All-weather & coastal winter tyre specialists' },
+              { city: 'Vancouver', province: 'British Columbia', href: '/city/vancouver', note: 'All-weather & coastal winter Tire specialists' },
               { city: 'Calgary', province: 'Alberta', href: '/city/calgary', note: 'Heavy-duty truck, SUV & severe snow stock' },
               { city: 'Edmonton', province: 'Alberta', href: '/city/edmonton', note: 'Sub-zero winter & commercial fleet hub' },
-              { city: 'Winnipeg', province: 'Manitoba', href: '/city/winnipeg', note: 'Studdable winter & prairie highway tyres' },
-              { city: 'Montreal', province: 'Quebec', href: '/city/montreal', note: 'Law-compliant 3PMSF winter tyre selection' },
+              { city: 'Winnipeg', province: 'Manitoba', href: '/city/winnipeg', note: 'Studdable winter & prairie highway Tires' },
+              { city: 'Montreal', province: 'Quebec', href: '/city/montreal', note: 'Law-compliant 3PMSF winter Tire selection' },
             ].map((loc) => (
               <Link
                 key={loc.href}
@@ -658,6 +662,14 @@ export default function HomePage() {
                   <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                     <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
                   </svg>
+                ) : post.platform === 'Facebook' ? (
+                  <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.84 3.44 8.87 8 9.8V15H8v-3h2V9.5C10 7.57 11.57 6 13.5 6H16v3h-2c-.55 0-1 .45-1 1v2h3v3h-3v6.95c5.05-.5 9-4.76 9-9.95z" />
+                  </svg>
+                ) : post.platform === 'TikTok' ? (
+                  <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z" />
+                  </svg>
                 ) : (
                   <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
@@ -684,13 +696,13 @@ export default function HomePage() {
             <div className="max-w-xl">
               <div className="inline-flex items-center gap-2 text-[#FFC400] text-xs font-bold uppercase tracking-wider mb-2">
                 <Mail className="h-4 w-4" />
-                <span>Seasonal Tyre Alerts</span>
+                <span>Seasonal Tire Alerts</span>
               </div>
               <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
                 Stay Ready for Every Canadian Season
               </h2>
               <p className="mt-1.5 text-sm text-gray-300">
-                Get seasonal tyre change reminders and product updates delivered to your inbox.
+                Get seasonal Tire change reminders and product updates delivered to your inbox.
               </p>
             </div>
 

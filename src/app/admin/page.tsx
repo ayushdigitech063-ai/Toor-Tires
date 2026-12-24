@@ -986,11 +986,20 @@ export default function AdminDashboardPage() {
                 </span>
               </div>
               <form
-                onSubmit={(e) => {
+                onSubmit={async (e) => {
                   e.preventDefault();
                   localStorage.setItem('toortire_offer_text', offerText);
                   localStorage.setItem('toortire_offer_enabled', String(offerEnabled));
-                  toast.success(`Offer bar ${offerEnabled ? 'activated' : 'deactivated'} & saved!`);
+                  try {
+                    await apiRequest(API_ENDPOINTS.HOME_CONFIG, {
+                      method: 'PUT',
+                      headers: { Authorization: `Bearer ${token || ''}` },
+                      body: JSON.stringify({ offerText, offerEnabled }),
+                    });
+                    toast.success(`Offer bar ${offerEnabled ? 'activated' : 'deactivated'} & saved to database!`);
+                  } catch (err) {
+                    toast.error(err instanceof Error ? err.message : 'Failed to save offer bar');
+                  }
                 }}
                 className="space-y-4"
               >

@@ -12,6 +12,7 @@ interface CityItem {
   province: string;
   slug: string;
   phone: string;
+  exactAddress?: string;
   note: string;
 }
 
@@ -24,7 +25,7 @@ export default function CitiesPage() {
   useEffect(() => {
     apiRequest<{
       success: boolean;
-      data?: { locations?: Array<{ city: string; province: string; phone?: string; note: string; href: string }> };
+      data?: { locations?: Array<{ city: string; province: string; phone?: string; exactAddress?: string; note: string; href: string }> };
     }>(API_ENDPOINTS.HOME_CONFIG)
       .then((res) => {
         const locs = res?.data?.locations || [];
@@ -33,6 +34,7 @@ export default function CitiesPage() {
           province: l.province || 'Canada',
           slug: l.city.toLowerCase().trim().replace(/\s+/g, '-'),
           phone: l.phone || '(416) 555-0142',
+          exactAddress: l.exactAddress || '',
           note: l.note || 'Local delivery & fitment support',
         }));
         setCities(mapped);
@@ -49,8 +51,10 @@ export default function CitiesPage() {
   );
 
   const mapSrc = `https://maps.google.com/maps?q=${encodeURIComponent(
-    selected ? `${selected.name}, ${selected.province}, Canada` : 'Canada'
-  )}&z=${selected ? 11 : 4}&output=embed`;
+    selected
+      ? selected.exactAddress || `${selected.name}, ${selected.province}, Canada`
+      : 'Canada'
+  )}&z=${selected?.exactAddress ? 15 : selected ? 11 : 4}&output=embed`;
 
   return (
     <div className="bg-white pt-28 sm:pt-32 pb-16">
@@ -107,18 +111,50 @@ export default function CitiesPage() {
                       >
                         {city.note}
                       </p>
-                      <div className="mt-3 flex items-center justify-between text-xs">
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
                         <span className="inline-flex items-center gap-1.5 font-semibold">
                           <Phone className="h-3.5 w-3.5 text-[#FFC400]" />
                           {city.phone}
                         </span>
-                        <Link
-                          href={`/city/${city.slug}`}
-                          onClick={(e) => e.stopPropagation()}
-                          className="inline-flex items-center gap-1 font-extrabold text-[#FFC400] hover:underline"
-                        >
-                          View Tyres <ArrowRight className="h-3.5 w-3.5" />
-                        </Link>
+                        <div className="flex items-center gap-2">
+                          <a
+                            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                              city.exactAddress || `${city.name}, ${city.province}, Canada`
+                            )}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            className={`px-2 py-0.5 rounded font-bold border transition-colors ${
+                              isActive
+                                ? 'border-white/25 text-white hover:bg-white/10'
+                                : 'border-[#E5E7EB] text-[#111111] hover:border-[#FFC400]'
+                            }`}
+                          >
+                            Google Maps
+                          </a>
+                          <a
+                            href={`https://maps.apple.com/?q=${encodeURIComponent(
+                              city.exactAddress || `${city.name}, ${city.province}, Canada`
+                            )}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            className={`px-2 py-0.5 rounded font-bold border transition-colors ${
+                              isActive
+                                ? 'border-white/25 text-white hover:bg-white/10'
+                                : 'border-[#E5E7EB] text-[#111111] hover:border-[#FFC400]'
+                            }`}
+                          >
+                            Apple Maps
+                          </a>
+                          <Link
+                            href={`/city/${city.slug}`}
+                            onClick={(e) => e.stopPropagation()}
+                            className="inline-flex items-center gap-1 font-extrabold text-[#FFC400] hover:underline"
+                          >
+                            View Tires <ArrowRight className="h-3.5 w-3.5" />
+                          </Link>
+                        </div>
                       </div>
                     </div>
                   );

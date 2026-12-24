@@ -11,8 +11,8 @@ interface Message {
 }
 
 const QUICK_TOPICS = [
-  'Winter Tyres',
-  'All-Weather Tyres',
+  'Winter Tires',
+  'All-Weather Tires',
   'Truck & SUV / 11R22.5',
   'Get a Fast Quote',
 ];
@@ -51,7 +51,7 @@ export function TyreChatbot() {
       { from: 'user', text: selectedCity },
       {
         from: 'bot',
-        text: `Awesome — we serve ${selectedCity}! Enter your name and phone number below and our tyre specialist will call you with the best quote.`,
+        text: `Awesome — we serve ${selectedCity}! Enter your name and phone number below and our Tire specialist will call you with the best quote.`,
       },
     ]);
     setStep('contact');
@@ -104,7 +104,7 @@ export function TyreChatbot() {
 
   return (
     <>
-      {/* Floating Tyre Chatbot Button + "May I help you?" Pill */}
+      {/* Floating Tire Chatbot Button + "May I help you?" Pill */}
       {!open && (
         <button
           type="button"

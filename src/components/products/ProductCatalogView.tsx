@@ -114,7 +114,7 @@ export function ProductCatalogView({
                   setSearch(e.target.value);
                   setPage(1);
                 }}
-                placeholder="Filter by tyre name or size..."
+                placeholder="Filter by Tire name or size..."
                 className="input-field"
               />
             </div>
@@ -126,7 +126,7 @@ export function ProductCatalogView({
                 setPage(1);
               }}
               className="input-field w-full sm:w-auto text-sm"
-              aria-label="Sort tyres"
+              aria-label="Sort Tires"
             >
               <option value="featured">Sort: Featured</option>
               <option value="price-asc">Price: Low to High</option>
@@ -138,8 +138,8 @@ export function ProductCatalogView({
           {!initialSeason && (
             <div className="flex flex-wrap items-center gap-2">
               {[
-                { label: 'All Tyres', value: '' },
-                { label: 'Winter Tyres', value: 'winter' },
+                { label: 'All Tires', value: '' },
+                { label: 'Winter Tires', value: 'winter' },
                 { label: 'All-Weather', value: 'all-weather' },
                 { label: 'All-Season', value: 'all-season' },
                 { label: 'Truck & SUV', value: 'truck-suv' },
@@ -165,16 +165,16 @@ export function ProductCatalogView({
         </div>
 
         {isLoading ? (
-          <LoadingSpinner label="Loading tyres..." />
+          <LoadingSpinner label="Loading Tires..." />
         ) : isError ? (
           <ErrorState onRetry={() => refetch()} />
         ) : products.length === 0 ? (
           <EmptyState
-            title="No matching tyres found"
+            title="No matching Tires found"
             description="Try adjusting your filters or contact our specialists for custom fitment assistance."
             action={
               <Link href="/contact" className="btn-primary px-5 py-2.5 text-sm">
-                Ask a Tyre Specialist
+                Ask a Tire Specialist
               </Link>
             }
           />
@@ -190,7 +190,7 @@ export function ProductCatalogView({
               ))}
             </div>
 
-            {/* Custom Louis Vuitton-style Tyre Cursor */}
+            {/* Custom Louis Vuitton-style Tire Cursor */}
             {cursorPos && (
               <div
                 className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-1/2 transition-transform duration-75"

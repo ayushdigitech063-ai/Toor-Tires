@@ -10,6 +10,7 @@ export interface DynamicCity {
   city: string;
   province: string;
   phone: string;
+  exactAddress?: string;
   note: string;
   href: string;
 }
@@ -19,7 +20,7 @@ export function CitiesManager({ token }: { token: string }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
-  const [newCity, setNewCity] = useState({ city: '', province: 'Ontario', phone: '', note: '' });
+  const [newCity, setNewCity] = useState({ city: '', province: 'Ontario', phone: '', exactAddress: '', note: '' });
 
   useEffect(() => {
     apiRequest<{ success: boolean; data?: { locations?: DynamicCity[] } }>(API_ENDPOINTS.HOME_CONFIG)
@@ -60,12 +61,13 @@ export function CitiesManager({ token }: { token: string }) {
         city: newCity.city.trim(),
         province: newCity.province.trim() || 'Canada',
         phone: newCity.phone.trim(),
+        exactAddress: newCity.exactAddress.trim(),
         note: newCity.note.trim() || 'Local delivery & fitment support',
         href: `/city/${slug}`,
       },
     ];
     await persistCities(updated);
-    setNewCity({ city: '', province: 'Ontario', phone: '', note: '' });
+    setNewCity({ city: '', province: 'Ontario', phone: '', exactAddress: '', note: '' });
     setModalOpen(false);
   };
 
@@ -162,6 +164,17 @@ export function CitiesManager({ token }: { token: string }) {
                   placeholder="Short note"
                 />
               </div>
+              <input
+                type="text"
+                value={c.exactAddress || ''}
+                onChange={(e) => {
+                  const next = [...cities];
+                  next[idx].exactAddress = e.target.value;
+                  setCities(next);
+                }}
+                className="input-field text-xs py-1.5"
+                placeholder="Exact Showroom Address / Lat,Lng (for Red Map Pin)"
+              />
             </div>
           ))}
         </div>
@@ -210,6 +223,13 @@ export function CitiesManager({ token }: { token: string }) {
                 placeholder="Phone Number *"
                 className="input-field text-xs"
                 required
+              />
+              <input
+                type="text"
+                value={newCity.exactAddress}
+                onChange={(e) => setNewCity({ ...newCity, exactAddress: e.target.value })}
+                placeholder="Exact Showroom Address / Lat,Lng (for Red Pin)"
+                className="input-field text-xs"
               />
               <input
                 type="text"

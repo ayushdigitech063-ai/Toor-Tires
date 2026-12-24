@@ -10,14 +10,14 @@ const MILESTONES = [
     year: '2018',
     title: 'The Foundation in Canada',
     description:
-      'TOOR TIRE started with a simple mission: bring reliable, high-performance tyres built for harsh Canadian winters and highways at honest prices.',
+      'TOOR TIRE started with a simple mission: bring reliable, high-performance Tires built for harsh Canadian winters and highways at honest prices.',
     badge: 'Founded',
   },
   {
     year: '2020',
     title: 'Direct Factory Imports & Commercial Fleet',
     description:
-      'Expanded into commercial trucking with 11R22.5 and 11R24.5 radial tyres, becoming an authorized importer serving fleets and independent owner-operators.',
+      'Expanded into commercial trucking with 11R22.5 and 11R24.5 radial Tires, becoming an authorized importer serving fleets and independent owner-operators.',
     badge: 'Fleet Growth',
   },
   {
@@ -31,7 +31,7 @@ const MILESTONES = [
     year: '2024',
     title: 'Digital Fitment & Online Store',
     description:
-      'Introduced our online tyre catalogue and vehicle fitment tools, making it effortless for drivers to find Winter, All-Weather, and Truck tyres.',
+      'Introduced our online Tire catalogue and vehicle fitment tools, making it effortless for drivers to find Winter, All-Weather, and Truck Tires.',
     badge: 'Innovation',
   },
   {
@@ -146,7 +146,7 @@ export default function AboutPage() {
           <ScrollReveal>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {[
-                { icon: Award, title: 'Quality First', desc: 'Genuine, safety-certified tyres for every season.' },
+                { icon: Award, title: 'Quality First', desc: 'Genuine, safety-certified Tires for every season.' },
                 { icon: Truck, title: 'Fast Shipping', desc: 'Reliable dispatch across all Canadian provinces.' },
                 { icon: ShieldCheck, title: 'Warranty Backed', desc: 'Manufacturer treadwear and workmanship coverage.' },
                 { icon: Users, title: 'Expert Support', desc: 'Dedicated fitment specialists ready to help.' },
@@ -172,7 +172,7 @@ export default function AboutPage() {
                 href="/shop"
                 className="btn-primary inline-flex items-center gap-2 px-8 py-3.5 text-sm font-extrabold"
               >
-                Explore Our Tyres <ArrowRight className="h-4 w-4" />
+                Explore Our Tires <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
           </ScrollReveal>

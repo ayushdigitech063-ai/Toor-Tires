@@ -20,7 +20,7 @@ interface BrandSeries {
   subtitle: string;
   bannerImage: string;
   href: string;
-  tyres: TyreModel[];
+  Tires: TyreModel[];
 }
 
 const BRAND_SERIES: BrandSeries[] = [
@@ -31,7 +31,7 @@ const BRAND_SERIES: BrandSeries[] = [
     subtitle: 'Engineered for deep snow, ice, and sub-zero Canadian highways.',
     bannerImage: '/images/categories/winter-tyres.jpg',
     href: '/winter-tyres',
-    tyres: [
+    Tires: [
       {
         name: 'Winter i*cept evo3',
         badge: '3PMSF',
@@ -59,10 +59,10 @@ const BRAND_SERIES: BrandSeries[] = [
     id: 'all-weather',
     brand: 'TOOR ALL-WEATHER',
     title: 'Kinergy 4S2 Series',
-    subtitle: 'One tyre for all four seasons with severe snow certification.',
+    subtitle: 'One Tire for all four seasons with severe snow certification.',
     bannerImage: '/images/hero-bg.jpg',
     href: '/all-weather-tyres',
-    tyres: [
+    Tires: [
       {
         name: 'Kinergy 4S2',
         badge: '4-SEASON',
@@ -93,7 +93,7 @@ const BRAND_SERIES: BrandSeries[] = [
     subtitle: 'Heavy-duty durability and load capacity for pickups and fleets.',
     bannerImage: '/images/categories/truck-suv-tyres.jpg',
     href: '/truck-suv-tyres',
-    tyres: [
+    Tires: [
       {
         name: 'Dynapro AT2 Xtreme',
         badge: 'ALL-TERRAIN',
@@ -104,7 +104,7 @@ const BRAND_SERIES: BrandSeries[] = [
       {
         name: 'Dynapro HT',
         badge: 'HIGHWAY',
-        tagline: 'High-mileage highway tyre for light trucks & vans',
+        tagline: 'High-mileage highway Tire for light trucks & vans',
         images: ['/images/categories/truck-suv-tyres.jpg', '/images/categories/winter-tyres.jpg'],
         href: '/truck-suv-tyres',
       },
@@ -148,7 +148,7 @@ function TyreCardImageSlider({ images, alt }: { images: string[]; alt: string })
           <button
             type="button"
             onClick={prev}
-            aria-label="Previous tyre image"
+            aria-label="Previous Tire image"
             className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-black/55 text-white opacity-0 group-hover/slider:opacity-100 hover:bg-[#FFC400] hover:text-[#111111] transition-all cursor-pointer z-10"
           >
             <ChevronLeft className="h-4 w-4" />
@@ -156,7 +156,7 @@ function TyreCardImageSlider({ images, alt }: { images: string[]; alt: string })
           <button
             type="button"
             onClick={next}
-            aria-label="Next tyre image"
+            aria-label="Next Tire image"
             className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-black/55 text-white opacity-0 group-hover/slider:opacity-100 hover:bg-[#FFC400] hover:text-[#111111] transition-all cursor-pointer z-10"
           >
             <ChevronRight className="h-4 w-4" />
@@ -253,31 +253,31 @@ export function BrandCatalogueShowcase() {
         </button>
       </div>
 
-      {/* Matching 3 Tyres Grid Below Banner */}
+      {/* Matching 3 Tires Grid Below Banner */}
       <div
-        key={`tyres-${current.id}`}
+        key={`Tires-${current.id}`}
         className="grid grid-cols-1 sm:grid-cols-3 gap-6 animate-[fadeIn_0.45s_ease-out]"
       >
-        {current.tyres.map((tyre) => (
+        {current.Tires.map((Tire) => (
           <Link
-            key={tyre.name}
-            href={tyre.href}
+            key={Tire.name}
+            href={Tire.href}
             className="group bg-[#F5F6F8] rounded-xl overflow-hidden border border-[#E5E7EB] hover:border-[#FFC400] hover:shadow-md transition-all flex flex-col"
           >
-            <TyreCardImageSlider images={tyre.images} alt={tyre.name} />
+            <TyreCardImageSlider images={Tire.images} alt={Tire.name} />
             <div className="p-5 bg-white flex-1 flex flex-col justify-between">
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <h4 className="font-heading italic text-lg font-extrabold text-[#111111] group-hover:text-[#FFC400] transition-colors">
-                    {tyre.name}
+                    {Tire.name}
                   </h4>
-                  {tyre.badge && (
+                  {Tire.badge && (
                     <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#111111] text-[#FFC400]">
-                      {tyre.badge}
+                      {Tire.badge}
                     </span>
                   )}
                 </div>
-                <p className="mt-1.5 text-sm text-[#666666]">{tyre.tagline}</p>
+                <p className="mt-1.5 text-sm text-[#666666]">{Tire.tagline}</p>
               </div>
               <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-[#111111] group-hover:translate-x-1 transition-transform">
                 View Details <ArrowRight className="h-3.5 w-3.5 text-[#FFC400]" />

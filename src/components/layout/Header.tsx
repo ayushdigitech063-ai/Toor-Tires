@@ -72,10 +72,19 @@ export function Header() {
     const onScroll = () => setScrolled(window.scrollY > 20);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
-    apiRequest<{ success: boolean; data?: { locations?: Array<{ city: string; href: string; phone?: string }> } }>(
+    apiRequest<{
+      success: boolean;
+      data?: {
+        offerText?: string;
+        offerEnabled?: boolean;
+        locations?: Array<{ city: string; href: string; phone?: string }>;
+      };
+    }>(
       API_ENDPOINTS.HOME_CONFIG
     )
       .then((res) => {
+        if (typeof res?.data?.offerText === 'string') setOfferText(res.data.offerText);
+        if (typeof res?.data?.offerEnabled === 'boolean') setOfferEnabled(res.data.offerEnabled);
         const locs = res?.data?.locations;
         if (Array.isArray(locs) && locs.length > 0) {
           const mapped = locs.map((l) => ({
