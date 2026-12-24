@@ -1680,7 +1680,7 @@ export default function AdminDashboardPage() {
                 <p className="sm:col-span-2">
                   Product / Interested In:{' '}
                   <span className="font-bold text-[#111111]">
-                    {forwardLead.interestedIn || forwardLead.productName || 'General Enquiry'}
+                    {forwardLead.interestedIn || 'General Enquiry'}
                   </span>
                 </p>
                 <p>
