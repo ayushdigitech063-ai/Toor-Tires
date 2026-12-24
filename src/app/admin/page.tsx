@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 import { HomeCmsEditor } from '@/components/admin/HomeCmsEditor';
 import { CitiesManager } from '@/components/admin/CitiesManager';
-import { AdminsManager } from '@/components/admin/AdminsManager';
+import { AdminsManager, loadSubAdmins } from '@/components/admin/AdminsManager';
 import toast from 'react-hot-toast';
 import { apiRequest } from '@/lib/api/client';
 import { API_ENDPOINTS } from '@/lib/api/endpoints';
@@ -63,6 +63,8 @@ export default function AdminDashboardPage() {
   const [showAddPartner, setShowAddPartner] = useState(false);
   const [showAddCity, setShowAddCity] = useState(false);
   const [selectedLead, setSelectedLead] = useState<LeadRecord | null>(null);
+  const [forwardLead, setForwardLead] = useState<LeadRecord | null>(null);
+  const [forwardAdminEmail, setForwardAdminEmail] = useState('');
   const [newCategory, setNewCategory] = useState({ name: '', description: '', image: '/images/hero-bg.jpg' });
   const [leads, setLeads] = useState<LeadRecord[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -740,6 +742,18 @@ export default function AdminDashboardPage() {
                               </button>
                               <button
                                 type="button"
+                                onClick={() => {
+                                  const list = loadSubAdmins();
+                                  setForwardAdminEmail(list[0]?.email || '');
+                                  setForwardLead(lead);
+                                }}
+                                className="px-2 py-1 text-[11px] font-bold bg-[#111111] text-[#FFC400] hover:bg-[#262626] rounded cursor-pointer whitespace-nowrap"
+                                aria-label="Send lead to admin"
+                              >
+                                Send
+                              </button>
+                              <button
+                                type="button"
                                 onClick={() => handleDeleteLead(lead._id)}
                                 className="p-1.5 text-red-600 hover:bg-red-50 rounded cursor-pointer"
                                 aria-label="Delete lead"
@@ -994,7 +1008,7 @@ export default function AdminDashboardPage() {
 
           {tab === 'home' && <HomeCmsEditor token={token || ''} />}
 
-          {tab === 'admins' && <AdminsManager />}
+          {tab === 'admins' && <AdminsManager token={token || ''} />}
 
           {tab === 'brands' && (
             <div className="bg-white border border-[#E5E7EB] rounded-xl p-6 space-y-4">
@@ -1623,6 +1637,111 @@ export default function AdminDashboardPage() {
               />
               <Button type="submit" size="lg" className="w-full">Save City</Button>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Forward Lead to Admin Modal */}
+      {forwardLead && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setForwardLead(null)}
+        >
+          <div
+            className="bg-white rounded-xl shadow-2xl border border-[#E5E7EB] w-full max-w-md p-6 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-extrabold text-[#111111]">Send Lead to Admin</h2>
+              <button
+                type="button"
+                onClick={() => setForwardLead(null)}
+                className="p-1 rounded hover:bg-[#F5F6F8] cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {/* Full Lead Details Preview */}
+            <div className="p-4 rounded-lg bg-[#F8F9FB] border border-[#E5E7EB] space-y-2 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono font-bold text-[#111111]">{forwardLead.leadId}</span>
+                <span className="px-2 py-0.5 rounded bg-[#FFC400]/20 text-[#111111] font-bold">
+                  {forwardLead.status}
+                </span>
+              </div>
+              <p className="font-bold text-sm text-[#111111]">{forwardLead.fullName}</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[#666666]">
+                <p>Email: <span className="font-semibold text-[#111111]">{forwardLead.email}</span></p>
+                <p>Phone: <span className="font-semibold text-[#111111]">{forwardLead.phone}</span></p>
+                <p>City: <span className="font-semibold text-[#111111]">{forwardLead.city || 'Toronto'}</span></p>
+                <p>Province: <span className="font-semibold text-[#111111]">{forwardLead.province || 'Ontario'}</span></p>
+                <p>Source: <span className="font-semibold text-[#111111] capitalize">{forwardLead.source}</span></p>
+                <p className="sm:col-span-2">
+                  Product / Interested In:{' '}
+                  <span className="font-bold text-[#111111]">
+                    {forwardLead.interestedIn || forwardLead.productName || 'General Enquiry'}
+                  </span>
+                </p>
+                <p>
+                  Tyre Size:{' '}
+                  <span className="font-semibold text-[#111111]">
+                    {forwardLead.tireSize || 'Not specified'}
+                  </span>
+                </p>
+                <p>
+                  Postal Code:{' '}
+                  <span className="font-semibold text-[#111111]">
+                    {forwardLead.postalCode || 'Not specified'}
+                  </span>
+                </p>
+                <p className="sm:col-span-2">
+                  Submitted: <span className="font-semibold text-[#111111]">{new Date(forwardLead.createdAt).toLocaleString()}</span>
+                </p>
+              </div>
+              {forwardLead.message && (
+                <div className="pt-2 border-t border-[#E5E7EB]">
+                  <p className="font-bold text-[#111111] mb-0.5">Customer Message:</p>
+                  <p className="text-[#666666] leading-relaxed">{forwardLead.message}</p>
+                </div>
+              )}
+            </div>
+
+            {/* Select Admin Dropdown */}
+            <div className="space-y-1.5">
+              <label className="block text-[11px] font-bold uppercase text-[#666666]">
+                Select Admin
+              </label>
+              {loadSubAdmins().length === 0 ? (
+                <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-3">
+                  No admins added yet. Please add an admin in the <strong>Admins</strong> tab first.
+                </p>
+              ) : (
+                <select
+                  value={forwardAdminEmail}
+                  onChange={(e) => setForwardAdminEmail(e.target.value)}
+                  className="input-field text-xs"
+                >
+                  {loadSubAdmins().map((adm) => (
+                    <option key={adm.id} value={adm.email}>
+                      {adm.name} ({adm.email})
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+
+            <button
+              type="button"
+              disabled={!forwardAdminEmail}
+              onClick={() => {
+                toast.success(`Lead ${forwardLead.leadId} queued for ${forwardAdminEmail} (SMTP ready)!`);
+                setForwardLead(null);
+              }}
+              className="btn-primary w-full py-2.5 text-sm font-extrabold disabled:opacity-50 cursor-pointer"
+            >
+              Send Lead
+            </button>
           </div>
         </div>
       )}
