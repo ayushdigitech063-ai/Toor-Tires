@@ -89,6 +89,7 @@ export default function AdminDashboardPage() {
     faqs: [{ question: '', answer: '' }],
   });
   const [showAddProduct, setShowAddProduct] = useState(false);
+  const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const [newProduct, setNewProduct] = useState({
     name: '',
     sku: '',
@@ -113,11 +114,11 @@ export default function AdminDashboardPage() {
       return;
     }
     setToken(saved);
-    loadDashboard(saved);
+    loadDashboard(saved, true);
   }, [router]);
 
-  const loadDashboard = async (authToken: string) => {
-    setLoading(true);
+  const loadDashboard = async (authToken: string, showLoader = false) => {
+    if (showLoader) setLoading(true);
     try {
       const [leadsRes, productsRes, brandsRes, catsRes, blogsRes] = await Promise.all([
         apiRequest<PaginatedResponse<LeadRecord>>(API_ENDPOINTS.LEADS, {
@@ -146,7 +147,7 @@ export default function AdminDashboardPage() {
       localStorage.removeItem('toortire_admin_token');
       router.replace('/admin/login');
     } finally {
-      setLoading(false);
+      if (showLoader) setLoading(false);
     }
   };
 
@@ -207,43 +208,94 @@ export default function AdminDashboardPage() {
     }
   };
 
+  const handleEditProduct = (product: Product) => {
+    const brandId = typeof product.brand === 'string' ? product.brand : product.brand?._id || brands[0]?._id || '';
+    const categoryId = typeof product.category === 'string' ? product.category : product.category?._id || categories[0]?._id || '';
+    setEditingProductId(product._id);
+    setNewProduct({
+      name: product.name || '',
+      sku: product.sku || '',
+      brand: brandId,
+      category: categoryId,
+      season: product.season || 'winter',
+      width: String(product.size?.width ?? '225'),
+      aspectRatio: String(product.size?.aspectRatio ?? '65'),
+      rimDiameter: String(product.size?.rimDiameter ?? '17'),
+      priceCAD: String(product.priceCAD ?? ''),
+      stock: String(product.stock ?? '0'),
+      image: product.images?.[0] || '/images/categories/winter-tyres.jpg',
+      description: product.description || '',
+      isFeatured: Boolean(product.isFeatured),
+    });
+    setShowAddProduct(true);
+  };
+
+  const handleDeleteProduct = async (id: string) => {
+    if (!token) return;
+    if (!window.confirm('Are you sure you want to delete this product?')) return;
+    try {
+      await apiRequest(API_ENDPOINTS.PRODUCT_BY_ID(id), {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      setProducts((prev) => prev.filter((p) => p._id !== id));
+      toast.success('Product deleted!');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to delete product');
+    }
+  };
+
   const handleCreateProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!token) return;
     try {
-      const slug = newProduct.name
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/(^-|-$)/g, '');
       const formattedSize = `${newProduct.width}/${newProduct.aspectRatio}R${newProduct.rimDiameter}`;
-      await apiRequest(API_ENDPOINTS.PRODUCTS, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-        body: JSON.stringify({
-          name: newProduct.name,
-          slug: `${slug}-${Date.now().toString().slice(-4)}`,
-          sku: newProduct.sku,
-          brand: newProduct.brand,
-          category: newProduct.category,
-          season: newProduct.season,
-          size: {
-            width: Number(newProduct.width),
-            aspectRatio: Number(newProduct.aspectRatio),
-            rimDiameter: Number(newProduct.rimDiameter),
-            formatted: formattedSize,
-          },
-          priceCAD: Number(newProduct.priceCAD),
-          stock: Number(newProduct.stock),
-          images: [newProduct.image],
-          description: newProduct.description,
-          isFeatured: newProduct.isFeatured,
-        }),
-      });
-      toast.success('Product added! It is now live on the website.');
+      const basePayload = {
+        name: newProduct.name,
+        sku: newProduct.sku,
+        brand: newProduct.brand,
+        category: newProduct.category,
+        season: newProduct.season,
+        size: {
+          width: Number(newProduct.width),
+          aspectRatio: Number(newProduct.aspectRatio),
+          rimDiameter: Number(newProduct.rimDiameter),
+          formatted: formattedSize,
+        },
+        priceCAD: Number(newProduct.priceCAD),
+        stock: Number(newProduct.stock),
+        images: [newProduct.image],
+        description: newProduct.description,
+        isFeatured: newProduct.isFeatured,
+      };
+
+      if (editingProductId) {
+        await apiRequest(API_ENDPOINTS.PRODUCT_BY_ID(editingProductId), {
+          method: 'PUT',
+          headers: { Authorization: `Bearer ${token}` },
+          body: JSON.stringify(basePayload),
+        });
+        toast.success('Product updated!');
+      } else {
+        const slug = newProduct.name
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/(^-|-$)/g, '');
+        await apiRequest(API_ENDPOINTS.PRODUCTS, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+          body: JSON.stringify({
+            ...basePayload,
+            slug: `${slug}-${Date.now().toString().slice(-4)}`,
+          }),
+        });
+        toast.success('Product added! It is now live on the website.');
+      }
+      setEditingProductId(null);
       setShowAddProduct(false);
       loadDashboard(token);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to add product');
+      toast.error(err instanceof Error ? err.message : editingProductId ? 'Failed to update product' : 'Failed to add product');
     }
   };
 
@@ -803,7 +855,28 @@ export default function AdminDashboardPage() {
                   <Plus className="h-4 w-4" />
                   Add Category
                 </Button>
-                <Button size="sm" onClick={() => setShowAddProduct(true)}>
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    setEditingProductId(null);
+                    setNewProduct({
+                      name: '',
+                      sku: '',
+                      brand: brands[0]?._id || '',
+                      category: categories[0]?._id || '',
+                      season: 'winter',
+                      width: '225',
+                      aspectRatio: '65',
+                      rimDiameter: '17',
+                      priceCAD: '199.99',
+                      stock: '20',
+                      image: '/images/categories/winter-tyres.jpg',
+                      description: '',
+                      isFeatured: true,
+                    });
+                    setShowAddProduct(true);
+                  }}
+                >
                   <Plus className="h-4 w-4" />
                   Add Product
                 </Button>
@@ -817,12 +890,13 @@ export default function AdminDashboardPage() {
                     <th className="px-4 py-3">Size</th>
                     <th className="px-4 py-3">Price (CAD)</th>
                     <th className="px-4 py-3">Stock</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E5E7EB]">
                   {products.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="px-4 py-8 text-center text-[#666666]">
+                      <td colSpan={6} className="px-4 py-8 text-center text-[#666666]">
                         No products in database yet.
                       </td>
                     </tr>
@@ -834,6 +908,25 @@ export default function AdminDashboardPage() {
                         <td className="px-4 py-3 font-mono text-xs">{product.size.formatted}</td>
                         <td className="px-4 py-3 font-bold">${product.priceCAD.toFixed(2)}</td>
                         <td className="px-4 py-3">{product.stock}</td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleEditProduct(product)}
+                              className="text-xs font-bold text-[#111111] hover:underline cursor-pointer"
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteProduct(product._id)}
+                              className="p-1.5 text-red-600 hover:bg-red-50 rounded cursor-pointer"
+                              aria-label="Delete product"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </td>
                       </tr>
                     ))
                   )}
@@ -1078,14 +1171,29 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
-      {/* Add Product Modal */}
+      {/* Add / Edit Product Modal */}
       {showAddProduct && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/60" onClick={() => setShowAddProduct(false)} />
+          <div
+            className="fixed inset-0 bg-black/60"
+            onClick={() => {
+              setEditingProductId(null);
+              setShowAddProduct(false);
+            }}
+          />
           <div className="relative z-10 w-full max-w-lg bg-white rounded-xl shadow-2xl border border-[#E5E7EB] p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-extrabold text-[#111111]">Add New Tyre Product</h2>
-              <button type="button" onClick={() => setShowAddProduct(false)} className="p-1 cursor-pointer">
+              <h2 className="text-lg font-extrabold text-[#111111]">
+                {editingProductId ? 'Edit Tyre Product' : 'Add New Tyre Product'}
+              </h2>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingProductId(null);
+                  setShowAddProduct(false);
+                }}
+                className="p-1 cursor-pointer"
+              >
                 <X className="h-5 w-5" />
               </button>
             </div>
@@ -1268,7 +1376,7 @@ export default function AdminDashboardPage() {
                 className="input-field"
               />
               <Button type="submit" size="lg" className="w-full">
-                Save &amp; Publish Product
+                {editingProductId ? 'Update Product' : 'Save & Publish Product'}
               </Button>
             </form>
           </div>

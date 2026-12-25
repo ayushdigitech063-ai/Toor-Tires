@@ -1,6 +1,7 @@
 export const API_ENDPOINTS = {
   HEALTH: '/health',
   PRODUCTS: '/products',
+  PRODUCT_BY_ID: (id: string) => `/products/${encodeURIComponent(id)}`,
   PRODUCT_BY_SLUG: (slug: string) => `/products/${encodeURIComponent(slug)}`,
   CATEGORIES: '/categories',
   BRANDS: '/brands',

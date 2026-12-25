@@ -59,6 +59,7 @@ export function Header() {
   const [quoteModalOpen, setQuoteModalOpen] = useState(false);
   const [cities, setCities] = useState(CITY_DROPDOWN);
   const [selectedCity, setSelectedCity] = useState(CITY_DROPDOWN[0]);
+  const [shopDropdown, setShopDropdown] = useState(SHOP_DROPDOWN);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [language, setLanguage] = useState<'EN' | 'FR'>('EN');
@@ -95,6 +96,21 @@ export function Header() {
           }));
           setCities(mapped);
           setSelectedCity(mapped[0]);
+        }
+      })
+      .catch(() => {});
+    apiRequest<{
+      success: boolean;
+      data?: Array<{ _id: string; name: string; slug: string }>;
+    }>(API_ENDPOINTS.CATEGORIES)
+      .then((res) => {
+        const cats = res?.data;
+        if (Array.isArray(cats) && cats.length > 0) {
+          setShopDropdown([
+            { label: 'Shop All Tyres', href: '/shop' },
+            ...cats.map((c) => ({ label: c.name, href: `/${c.slug}` })),
+            { label: 'Shop by Brand', href: '/brands' },
+          ]);
         }
       })
       .catch(() => {});
@@ -191,7 +207,7 @@ export function Header() {
             </Link>
             <div className="absolute left-0 top-full pt-1 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-150 z-50">
               <div className="w-56 bg-white border border-[#E5E7EB] rounded-lg shadow-lg py-2">
-                {SHOP_DROPDOWN.map((item) => (
+                {shopDropdown.map((item) => (
                   <Link
                     key={item.href}
                     href={item.href}
@@ -319,7 +335,7 @@ export function Header() {
                 Shop Tires
               </p>
               <div className="pl-3 space-y-1.5 border-l-2 border-[#FFC400]">
-                {SHOP_DROPDOWN.map((item) => (
+                {shopDropdown.map((item) => (
                   <Link
                     key={item.href}
                     href={item.href}
