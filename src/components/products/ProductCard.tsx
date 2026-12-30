@@ -95,13 +95,25 @@ export function ProductCard({ product }: ProductCardProps) {
         {/* Price + Actions */}
         <div className="mt-auto pt-4 border-t border-[#E5E7EB] flex items-end justify-between gap-2">
           <div>
-            <div className="text-xl font-extrabold text-[#111111]">
-              ${product.priceCAD.toFixed(2)} <span className="text-xs font-semibold text-[#666666]">CAD</span>
-            </div>
-            {product.originalPriceCAD && product.originalPriceCAD > product.priceCAD && (
-              <div className="text-xs text-[#666666] line-through">
-                ${product.originalPriceCAD.toFixed(2)} CAD
-              </div>
+            {product.priceCAD && product.priceCAD > 0 ? (
+              <>
+                <div className="text-xl font-extrabold text-[#111111]">
+                  ${product.priceCAD.toFixed(2)} <span className="text-xs font-semibold text-[#666666]">CAD</span>
+                </div>
+                {product.originalPriceCAD && product.originalPriceCAD > product.priceCAD && (
+                  <div className="text-xs text-[#666666] line-through">
+                    ${product.originalPriceCAD.toFixed(2)} CAD
+                  </div>
+                )}
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setQuoteOpen(true)}
+                className="text-sm font-extrabold text-[#111111] hover:text-[#D97706] underline underline-offset-2 cursor-pointer"
+              >
+                Request for Price
+              </button>
             )}
           </div>
 

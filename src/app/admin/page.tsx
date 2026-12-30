@@ -24,8 +24,24 @@ import {
   LayoutTemplate,
 } from 'lucide-react';
 import { HomeCmsEditor } from '@/components/admin/HomeCmsEditor';
+import { AboutCmsEditor } from '@/components/admin/AboutCmsEditor';
 import { CitiesManager } from '@/components/admin/CitiesManager';
 import { AdminsManager, loadSubAdmins } from '@/components/admin/AdminsManager';
+import {
+  DEFAULT_APPLICATIONS,
+  DEFAULT_POSITIONS,
+  loadApplications,
+  saveApplications,
+  loadPositions,
+  savePositions,
+  DEFAULT_SEASONS,
+  loadSeasons,
+  saveSeasons,
+  loadFeaturedCategories,
+  saveFeaturedCategories,
+  loadFeaturedProducts,
+  saveFeaturedProducts,
+} from '@/lib/finderOptions';
 import toast from 'react-hot-toast';
 import { apiRequest } from '@/lib/api/client';
 import { API_ENDPOINTS } from '@/lib/api/endpoints';
@@ -48,11 +64,19 @@ const QUILL_MODULES = {
 
 const LEAD_STATUSES: LeadStatus[] = ['New', 'Contacted', 'Qualified', 'Converted', 'Closed'];
 const DEFAULT_CITIES = ['All', 'Toronto', 'Brampton', 'Mississauga', 'Surrey', 'Other'];
+const APPLICATION_OPTIONS = ['Long Haul', 'Regional Haul', 'On & Off Road', 'Urban', 'Coach', 'Winter'];
+const POSITION_OPTIONS = ['All', 'Steer(All)', 'Drive', 'Trailer'];
 
 export default function AdminDashboardPage() {
   const router = useRouter();
   const [token, setToken] = useState<string | null>(null);
-  const [tab, setTab] = useState<'overview' | 'leads' | 'products' | 'categories' | 'cities' | 'blogs' | 'announcement' | 'brands' | 'home' | 'admins'>('overview');
+  const [tab, setTab] = useState<'overview' | 'leads' | 'products' | 'categories' | 'subcategories' | 'applications' | 'positions' | 'seasons' | 'cities' | 'blogs' | 'announcement' | 'brands' | 'home' | 'about' | 'admins'>('overview');
+  const [applicationList, setApplicationList] = useState<string[]>(DEFAULT_APPLICATIONS);
+  const [positionList, setPositionList] = useState<string[]>(DEFAULT_POSITIONS);
+  const [seasonList, setSeasonList] = useState<string[]>(DEFAULT_SEASONS);
+  const [newSeasonName, setNewSeasonName] = useState('');
+  const [featuredCatIds, setFeaturedCatIds] = useState<string[]>([]);
+  const [featuredProdIds, setFeaturedProdIds] = useState<string[]>([]);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [offerText, setOfferText] = useState('Canada-Wide Shipping Available');
   const [offerEnabled, setOfferEnabled] = useState(true);
@@ -65,7 +89,7 @@ export default function AdminDashboardPage() {
   const [selectedLead, setSelectedLead] = useState<LeadRecord | null>(null);
   const [forwardLead, setForwardLead] = useState<LeadRecord | null>(null);
   const [forwardAdminEmail, setForwardAdminEmail] = useState('');
-  const [newCategory, setNewCategory] = useState({ name: '', description: '', image: '/images/hero-bg.jpg' });
+  const [newCategory, setNewCategory] = useState({ name: '', description: '', image: '/images/hero-bg.jpg', parentCategory: '', showInFrontend: true });
   const [leads, setLeads] = useState<LeadRecord[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
@@ -90,11 +114,18 @@ export default function AdminDashboardPage() {
   });
   const [showAddProduct, setShowAddProduct] = useState(false);
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
+  const [customApplication, setCustomApplication] = useState('');
+  const [customPosition, setCustomPosition] = useState('');
   const [newProduct, setNewProduct] = useState({
     name: '',
     sku: '',
     brand: '',
     category: '',
+    subcategory: '',
+    vehicleType: 'passenger-suv' as 'passenger-suv' | 'truck-bus',
+    applications: [] as string[],
+    positions: [] as string[],
+    badges: '',
     season: 'winter',
     width: '225',
     aspectRatio: '65',
@@ -108,6 +139,11 @@ export default function AdminDashboardPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    setApplicationList(loadApplications());
+    setPositionList(loadPositions());
+    setSeasonList(loadSeasons());
+    setFeaturedCatIds(loadFeaturedCategories());
+    setFeaturedProdIds(loadFeaturedProducts());
     const saved = localStorage.getItem('toortire_admin_token');
     if (!saved) {
       router.replace('/admin/login');
@@ -197,11 +233,18 @@ export default function AdminDashboardPage() {
       await apiRequest(API_ENDPOINTS.CATEGORIES, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ ...newCategory, slug }),
+        body: JSON.stringify({
+          name: newCategory.name,
+          description: newCategory.description,
+          image: newCategory.image,
+          slug,
+          parentCategory: newCategory.parentCategory || null,
+          showInFrontend: newCategory.showInFrontend,
+        }),
       });
       toast.success(`Category "${newCategory.name}" added!`);
       setShowAddCategory(false);
-      setNewCategory({ name: '', description: '', image: '/images/hero-bg.jpg' });
+      setNewCategory({ name: '', description: '', image: '/images/hero-bg.jpg', parentCategory: '', showInFrontend: true });
       loadDashboard(token);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to add category');
@@ -211,12 +254,18 @@ export default function AdminDashboardPage() {
   const handleEditProduct = (product: Product) => {
     const brandId = typeof product.brand === 'string' ? product.brand : product.brand?._id || brands[0]?._id || '';
     const categoryId = typeof product.category === 'string' ? product.category : product.category?._id || categories[0]?._id || '';
+    const subcategoryId = typeof product.subcategory === 'string' ? product.subcategory : product.subcategory?._id || '';
     setEditingProductId(product._id);
     setNewProduct({
       name: product.name || '',
       sku: product.sku || '',
       brand: brandId,
       category: categoryId,
+      subcategory: subcategoryId,
+      vehicleType: product.vehicleType || 'passenger-suv',
+      applications: product.applications || [],
+      positions: product.positions || [],
+      badges: (product.badges || []).join(', '),
       season: product.season || 'winter',
       width: String(product.size?.width ?? '225'),
       aspectRatio: String(product.size?.aspectRatio ?? '65'),
@@ -255,6 +304,14 @@ export default function AdminDashboardPage() {
         sku: newProduct.sku,
         brand: newProduct.brand,
         category: newProduct.category,
+        subcategory: newProduct.subcategory || null,
+        vehicleType: newProduct.vehicleType,
+        applications: newProduct.applications,
+        positions: newProduct.positions,
+        badges: newProduct.badges
+          .split(',')
+          .map((b) => b.trim())
+          .filter(Boolean),
         season: newProduct.season,
         size: {
           width: Number(newProduct.width),
@@ -332,7 +389,7 @@ export default function AdminDashboardPage() {
           />
         </div>
 
-        <nav className="flex-1 p-4 space-y-1.5">
+        <nav className="flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden p-4 space-y-1.5">
           <button
             type="button"
             onClick={() => setTab('overview')}
@@ -382,7 +439,59 @@ export default function AdminDashboardPage() {
             }`}
           >
             <FolderTree className="h-4 w-4" />
-            Categories ({categories.length})
+            Categories ({categories.filter((c) => !c.parentCategory).length})
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setTab('subcategories')}
+            className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-bold transition-colors cursor-pointer ${
+              tab === 'subcategories'
+                ? 'bg-[#FFC400] text-[#111111]'
+                : 'text-gray-300 hover:bg-white/10 hover:text-white'
+            }`}
+          >
+            <FolderTree className="h-4 w-4" />
+            Subcategories ({categories.filter((c) => Boolean(c.parentCategory)).length})
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setTab('applications')}
+            className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-bold transition-colors cursor-pointer ${
+              tab === 'applications'
+                ? 'bg-[#FFC400] text-[#111111]'
+                : 'text-gray-300 hover:bg-white/10 hover:text-white'
+            }`}
+          >
+            <FolderTree className="h-4 w-4" />
+            Applications ({applicationList.length})
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setTab('positions')}
+            className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-bold transition-colors cursor-pointer ${
+              tab === 'positions'
+                ? 'bg-[#FFC400] text-[#111111]'
+                : 'text-gray-300 hover:bg-white/10 hover:text-white'
+            }`}
+          >
+            <FolderTree className="h-4 w-4" />
+            Positions ({positionList.length})
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setTab('seasons')}
+            className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-bold transition-colors cursor-pointer ${
+              tab === 'seasons'
+                ? 'bg-[#FFC400] text-[#111111]'
+                : 'text-gray-300 hover:bg-white/10 hover:text-white'
+            }`}
+          >
+            <FolderTree className="h-4 w-4" />
+            Seasons ({seasonList.length})
           </button>
 
           <button
@@ -448,6 +557,19 @@ export default function AdminDashboardPage() {
           >
             <LayoutTemplate className="h-4 w-4" />
             Home Page
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setTab('about')}
+            className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-bold transition-colors cursor-pointer ${
+              tab === 'about'
+                ? 'bg-[#FFC400] text-[#111111]'
+                : 'text-gray-300 hover:bg-white/10 hover:text-white'
+            }`}
+          >
+            <FileText className="h-4 w-4" />
+            Our Story
           </button>
 
           <button
@@ -769,7 +891,7 @@ export default function AdminDashboardPage() {
                   <tbody className="divide-y divide-[#E5E7EB]">
                     {filteredLeads.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="px-4 py-8 text-center text-[#666666]">
+                        <td colSpan={7} className="px-4 py-8 text-center text-[#666666]">
                           No leads found for this selection.
                         </td>
                       </tr>
@@ -864,6 +986,11 @@ export default function AdminDashboardPage() {
                       sku: '',
                       brand: brands[0]?._id || '',
                       category: categories[0]?._id || '',
+                      subcategory: '',
+                      vehicleType: 'passenger-suv',
+                      applications: [],
+                      positions: [],
+                      badges: '',
                       season: 'winter',
                       width: '225',
                       aspectRatio: '65',
@@ -890,13 +1017,14 @@ export default function AdminDashboardPage() {
                     <th className="px-4 py-3">Size</th>
                     <th className="px-4 py-3">Price (CAD)</th>
                     <th className="px-4 py-3">Stock</th>
+                    <th className="px-4 py-3">Featured</th>
                     <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E5E7EB]">
                   {products.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="px-4 py-8 text-center text-[#666666]">
+                      <td colSpan={7} className="px-4 py-8 text-center text-[#666666]">
                         No products in database yet.
                       </td>
                     </tr>
@@ -908,6 +1036,31 @@ export default function AdminDashboardPage() {
                         <td className="px-4 py-3 font-mono text-xs">{product.size.formatted}</td>
                         <td className="px-4 py-3 font-bold">${product.priceCAD.toFixed(2)}</td>
                         <td className="px-4 py-3">{product.stock}</td>
+                        <td className="px-4 py-3">
+                          <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#111111] cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={featuredProdIds.includes(product._id)}
+                              onChange={(e) => {
+                                if (e.target.checked && featuredProdIds.length >= 7) {
+                                  toast.error('Maximum 7 products can be ticked for the Bento Grid!');
+                                  return;
+                                }
+                                const next = e.target.checked
+                                  ? [...featuredProdIds, product._id]
+                                  : featuredProdIds.filter((id) => id !== product._id);
+                                setFeaturedProdIds(next);
+                                saveFeaturedProducts(next);
+                                toast.success(
+                                  e.target.checked
+                                    ? `"${product.name}" added to Featured (${next.length}/7)!`
+                                    : `"${product.name}" removed from Featured (${next.length}/7)`
+                                );
+                              }}
+                              className="h-4 w-4 accent-[#111111] rounded"
+                            />
+                          </label>
+                        </td>
                         <td className="px-4 py-3">
                           <div className="flex items-center justify-end gap-2">
                             <button
@@ -937,18 +1090,365 @@ export default function AdminDashboardPage() {
           )}
           {tab === 'categories' && (
             <div className="bg-white border border-[#E5E7EB] rounded-xl p-6 space-y-4">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-base font-extrabold text-[#111111]">Tyre Categories</h2>
-                <Button size="sm" onClick={() => setShowAddCategory(true)}>
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    setNewCategory({
+                      name: '',
+                      description: '',
+                      image: '/images/hero-bg.jpg',
+                      parentCategory: '',
+                      showInFrontend: true,
+                    });
+                    setShowAddCategory(true);
+                  }}
+                >
                   <Plus className="h-4 w-4" />
                   Add Category
                 </Button>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {categories.map((cat) => (
-                  <div key={cat._id} className="p-4 bg-[#F5F6F8] border border-[#E5E7EB] rounded-lg">
-                    <div className="font-extrabold text-[#111111]">{cat.name}</div>
-                    <div className="text-xs text-[#666666] mt-1">{cat.description}</div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {categories
+                  .filter((cat) => {
+                    const pid = typeof cat.parentCategory === 'string' ? cat.parentCategory : cat.parentCategory?._id;
+                    return !pid;
+                  })
+                  .map((cat) => {
+                    const subs = categories.filter((c) => {
+                      const pid = typeof c.parentCategory === 'string' ? c.parentCategory : c.parentCategory?._id;
+                      return pid === cat._id;
+                    });
+                    return (
+                      <div key={cat._id} className="p-4 bg-[#F5F6F8] border border-[#E5E7EB] rounded-lg space-y-2">
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <div className="font-extrabold text-[#111111]">{cat.name}</div>
+                            {cat.description && (
+                              <div className="text-xs text-[#666666] mt-0.5">{cat.description}</div>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (!token) return;
+                              if (!window.confirm(`Delete category "${cat.name}"?`)) return;
+                              try {
+                                await apiRequest(API_ENDPOINTS.CATEGORY_BY_ID(cat._id), {
+                                  method: 'DELETE',
+                                  headers: { Authorization: `Bearer ${token}` },
+                                });
+                                setCategories((prev) => prev.filter((item) => item._id !== cat._id));
+                                toast.success('Category deleted!');
+                              } catch (err) {
+                                toast.error(err instanceof Error ? err.message : 'Failed to delete category');
+                              }
+                            }}
+                            className="p-1 text-red-600 hover:bg-red-50 rounded cursor-pointer shrink-0"
+                            aria-label={`Delete ${cat.name}`}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                        {subs.length > 0 && (
+                          <div className="pt-2 border-t border-[#E5E7EB] flex flex-wrap gap-1.5">
+                            {subs.map((sub) => (
+                              <span
+                                key={sub._id}
+                                className="px-2 py-0.5 rounded-full bg-white border border-[#D1D5DB] text-[11px] font-semibold text-[#374151]"
+                              >
+                                ↳ {sub.name}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                        <label className="pt-2 border-t border-[#E5E7EB] inline-flex items-center gap-2 text-xs font-semibold text-[#111111] cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={featuredCatIds.includes(cat._id)}
+                            onChange={(e) => {
+                              if (e.target.checked && featuredCatIds.length >= 4) {
+                                toast.error('Maximum 4 categories can be ticked for Featured Tabs!');
+                                return;
+                              }
+                              const next = e.target.checked
+                                ? [...featuredCatIds, cat._id]
+                                : featuredCatIds.filter((id) => id !== cat._id);
+                              setFeaturedCatIds(next);
+                              saveFeaturedCategories(next);
+                              toast.success(
+                                e.target.checked
+                                  ? `"${cat.name}" added to Featured Tabs (${next.length}/4)!`
+                                  : `"${cat.name}" removed from Featured Tabs (${next.length}/4)`
+                              );
+                            }}
+                            className="h-3.5 w-3.5 accent-[#111111] rounded"
+                          />
+                          <span>Show in Featured Tabs</span>
+                        </label>
+                      </div>
+                    );
+                  })}
+              </div>
+            </div>
+          )}
+
+          {tab === 'subcategories' && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between bg-white border border-[#E5E7EB] rounded-xl p-4">
+                <h2 className="text-base font-extrabold text-[#111111]">Subcategories</h2>
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    const firstParent = categories.find((c) => {
+                      const pid = typeof c.parentCategory === 'string' ? c.parentCategory : c.parentCategory?._id;
+                      return !pid;
+                    });
+                    setNewCategory({
+                      name: '',
+                      description: '',
+                      image: '/images/hero-bg.jpg',
+                      parentCategory: firstParent?._id || '',
+                      showInFrontend: true,
+                    });
+                    setShowAddCategory(true);
+                  }}
+                >
+                  <Plus className="h-4 w-4" />
+                  Add Subcategory
+                </Button>
+              </div>
+
+              <div className="bg-white border border-[#E5E7EB] rounded-xl overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-[#111111] text-white text-xs uppercase">
+                    <tr>
+                      <th className="px-4 py-3">Subcategory</th>
+                      <th className="px-4 py-3">Parent Category</th>
+                      <th className="px-4 py-3">Slug</th>
+                      <th className="px-4 py-3 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E5E7EB]">
+                    {categories.filter((c) => Boolean(c.parentCategory)).length === 0 ? (
+                      <tr>
+                        <td colSpan={4} className="px-4 py-8 text-center text-[#666666]">
+                          No subcategories added yet. Select a category above to create one.
+                        </td>
+                      </tr>
+                    ) : (
+                      categories
+                        .filter((c) => Boolean(c.parentCategory))
+                        .map((sub) => {
+                          const pid = typeof sub.parentCategory === 'string' ? sub.parentCategory : sub.parentCategory?._id;
+                          const parent = categories.find((c) => c._id === pid);
+                          return (
+                            <tr key={sub._id} className="hover:bg-[#F5F6F8]">
+                              <td className="px-4 py-3 font-bold text-[#111111]">{sub.name}</td>
+                              <td className="px-4 py-3 text-xs font-semibold text-[#374151]">
+                                {parent?.name || '—'}
+                              </td>
+                              <td className="px-4 py-3 font-mono text-xs text-[#666666]">/{sub.slug}</td>
+                              <td className="px-4 py-3 text-right">
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    if (!token) return;
+                                    if (!window.confirm(`Delete subcategory "${sub.name}"?`)) return;
+                                    try {
+                                      await apiRequest(API_ENDPOINTS.CATEGORY_BY_ID(sub._id), {
+                                        method: 'DELETE',
+                                        headers: { Authorization: `Bearer ${token}` },
+                                      });
+                                      setCategories((prev) => prev.filter((item) => item._id !== sub._id));
+                                      toast.success('Subcategory deleted!');
+                                    } catch (err) {
+                                      toast.error(err instanceof Error ? err.message : 'Failed to delete subcategory');
+                                    }
+                                  }}
+                                  className="p-1.5 text-red-600 hover:bg-red-50 rounded cursor-pointer"
+                                  aria-label={`Delete ${sub.name}`}
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {tab === 'applications' && (
+            <div className="bg-white border border-[#E5E7EB] rounded-xl p-6 space-y-4 max-w-2xl">
+              <h2 className="text-base font-extrabold text-[#111111]">Applications</h2>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const val = customApplication.trim();
+                  if (!val) return;
+                  if (applicationList.includes(val)) {
+                    toast.error('Application already exists');
+                    return;
+                  }
+                  const next = [...applicationList, val];
+                  setApplicationList(next);
+                  saveApplications(next);
+                  setCustomApplication('');
+                  toast.success(`Application "${val}" added!`);
+                }}
+                className="flex gap-2"
+              >
+                <input
+                  type="text"
+                  required
+                  placeholder="Enter application name (e.g. Mining)"
+                  value={customApplication}
+                  onChange={(e) => setCustomApplication(e.target.value)}
+                  className="input-field flex-1"
+                />
+                <Button type="submit" size="sm">
+                  <Plus className="h-4 w-4" />
+                  Add
+                </Button>
+              </form>
+              <div className="divide-y divide-[#E5E7EB] border border-[#E5E7EB] rounded-lg">
+                {applicationList.map((app) => (
+                  <div key={app} className="flex items-center justify-between px-4 py-2.5 text-sm font-semibold text-[#111111]">
+                    <span>{app}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = applicationList.filter((x) => x !== app);
+                        setApplicationList(next);
+                        saveApplications(next);
+                        toast.success(`Removed "${app}"`);
+                      }}
+                      className="p-1 text-red-600 hover:bg-red-50 rounded cursor-pointer"
+                      aria-label={`Delete ${app}`}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {tab === 'positions' && (
+            <div className="bg-white border border-[#E5E7EB] rounded-xl p-6 space-y-4 max-w-2xl">
+              <h2 className="text-base font-extrabold text-[#111111]">Positions</h2>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const val = customPosition.trim();
+                  if (!val) return;
+                  if (positionList.includes(val)) {
+                    toast.error('Position already exists');
+                    return;
+                  }
+                  const next = [...positionList, val];
+                  setPositionList(next);
+                  savePositions(next);
+                  setCustomPosition('');
+                  toast.success(`Position "${val}" added!`);
+                }}
+                className="flex gap-2"
+              >
+                <input
+                  type="text"
+                  required
+                  placeholder="Enter position name (e.g. All-Position)"
+                  value={customPosition}
+                  onChange={(e) => setCustomPosition(e.target.value)}
+                  className="input-field flex-1"
+                />
+                <Button type="submit" size="sm">
+                  <Plus className="h-4 w-4" />
+                  Add
+                </Button>
+              </form>
+              <div className="divide-y divide-[#E5E7EB] border border-[#E5E7EB] rounded-lg">
+                {positionList.map((pos) => (
+                  <div key={pos} className="flex items-center justify-between px-4 py-2.5 text-sm font-semibold text-[#111111]">
+                    <span>{pos}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = positionList.filter((x) => x !== pos);
+                        setPositionList(next);
+                        savePositions(next);
+                        toast.success(`Removed "${pos}"`);
+                      }}
+                      className="p-1 text-red-600 hover:bg-red-50 rounded cursor-pointer"
+                      aria-label={`Delete ${pos}`}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {tab === 'seasons' && (
+            <div className="bg-white border border-[#E5E7EB] rounded-xl p-6 space-y-4 max-w-2xl">
+              <h2 className="text-base font-extrabold text-[#111111]">Seasons</h2>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const slug = newSeasonName
+                    .trim()
+                    .toLowerCase()
+                    .replace(/[^a-z0-9]+/g, '-')
+                    .replace(/(^-|-$)/g, '');
+                  if (!slug) return;
+                  if (seasonList.includes(slug)) {
+                    toast.error('Season already exists');
+                    return;
+                  }
+                  const next = [...seasonList, slug];
+                  setSeasonList(next);
+                  saveSeasons(next);
+                  setNewSeasonName('');
+                  toast.success(`Season "${slug}" added!`);
+                }}
+                className="flex gap-2"
+              >
+                <input
+                  type="text"
+                  required
+                  placeholder="Enter season name (e.g. Summer)"
+                  value={newSeasonName}
+                  onChange={(e) => setNewSeasonName(e.target.value)}
+                  className="input-field flex-1"
+                />
+                <Button type="submit" size="sm">
+                  <Plus className="h-4 w-4" />
+                  Add
+                </Button>
+              </form>
+              <div className="divide-y divide-[#E5E7EB] border border-[#E5E7EB] rounded-lg">
+                {seasonList.map((s) => (
+                  <div key={s} className="flex items-center justify-between px-4 py-2.5 text-sm font-semibold text-[#111111] capitalize">
+                    <span>{s.replace(/-/g, ' ')}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = seasonList.filter((x) => x !== s);
+                        setSeasonList(next);
+                        saveSeasons(next);
+                        toast.success(`Removed "${s}"`);
+                      }}
+                      className="p-1 text-red-600 hover:bg-red-50 rounded cursor-pointer"
+                      aria-label={`Delete ${s}`}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
                   </div>
                 ))}
               </div>
@@ -1134,6 +1634,7 @@ export default function AdminDashboardPage() {
           )}
 
           {tab === 'home' && <HomeCmsEditor token={token || ''} />}
+          {tab === 'about' && <AboutCmsEditor token={token || ''} />}
 
           {tab === 'admins' && <AdminsManager token={token || ''} />}
 
@@ -1150,18 +1651,71 @@ export default function AdminDashboardPage() {
                 {brands.map((b) => (
                   <div
                     key={b._id}
-                    className="p-4 bg-[#111111] text-white border border-[#E5E7EB] hover:border-[#FFC400] rounded-xl flex items-center gap-3.5 transition-all"
+                    className="p-4 bg-[#111111] text-white border border-[#E5E7EB] hover:border-[#FFC400] rounded-xl flex flex-col gap-3 transition-all"
                   >
-                    <div className="h-12 w-12 rounded-lg bg-white/10 flex items-center justify-center p-2 shrink-0">
-                      <img
-                        src={b.logo || `/logos/brands/${b.slug}.svg`}
-                        alt={`${b.name} logo`}
-                        className="h-full w-full object-contain"
-                      />
+                    <div className="flex items-center gap-3.5">
+                      <div className="h-12 w-12 rounded-lg bg-white/10 flex items-center justify-center p-2 shrink-0">
+                        <img
+                          src={b.logo || `/logos/brands/${b.slug}.svg`}
+                          alt={`${b.name} logo`}
+                          className="h-full w-full object-contain"
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="font-extrabold text-white truncate">{b.name}</div>
+                        {b.country && <div className="text-xs text-[#FFC400]">{b.country}</div>}
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      <div className="font-extrabold text-white truncate">{b.name}</div>
-                      {b.country && <div className="text-xs text-[#FFC400]">{b.country}</div>}
+                    <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/10">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (!token) return;
+                          const nextName = window.prompt('Edit partner brand name:', b.name);
+                          if (!nextName || !nextName.trim()) return;
+                          const nextCountry = window.prompt('Country (optional):', b.country || '') ?? b.country ?? '';
+                          const nextLogo = window.prompt('Logo URL (optional):', b.logo || '') ?? b.logo ?? '';
+                          try {
+                            await apiRequest(API_ENDPOINTS.BRAND_BY_ID(b._id), {
+                              method: 'PUT',
+                              headers: { Authorization: `Bearer ${token}` },
+                              body: JSON.stringify({
+                                name: nextName.trim(),
+                                country: nextCountry.trim(),
+                                logo: nextLogo.trim(),
+                              }),
+                            });
+                            toast.success('Partner brand updated!');
+                            loadDashboard(token);
+                          } catch (err) {
+                            toast.error(err instanceof Error ? err.message : 'Failed to update partner');
+                          }
+                        }}
+                        className="text-xs font-bold text-[#FFC400] hover:underline cursor-pointer"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (!token) return;
+                          if (!window.confirm(`Delete partner brand "${b.name}"?`)) return;
+                          try {
+                            await apiRequest(API_ENDPOINTS.BRAND_BY_ID(b._id), {
+                              method: 'DELETE',
+                              headers: { Authorization: `Bearer ${token}` },
+                            });
+                            setBrands((prev) => prev.filter((item) => item._id !== b._id));
+                            toast.success('Partner brand deleted!');
+                          } catch (err) {
+                            toast.error(err instanceof Error ? err.message : 'Failed to delete partner');
+                          }
+                        }}
+                        className="p-1 text-red-400 hover:bg-red-500/20 rounded cursor-pointer"
+                        aria-label={`Delete ${b.name}`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
                     </div>
                   </div>
                 ))}
@@ -1215,36 +1769,150 @@ export default function AdminDashboardPage() {
                   onChange={(e) => setNewProduct({ ...newProduct, sku: e.target.value })}
                   className="input-field"
                 />
-                <select
-                  value={newProduct.season}
-                  onChange={(e) => setNewProduct({ ...newProduct, season: e.target.value })}
-                  className="input-field"
-                >
-                  <option value="winter">Winter Tyres</option>
-                  <option value="all-weather">All-Weather Tyres</option>
-                  <option value="all-season">All-Season Tyres</option>
-                  <option value="truck-suv">Truck &amp; SUV Tyres</option>
-                </select>
+                <div>
+                  <label className="block text-[11px] font-bold text-[#666666] mb-1">Season</label>
+                  <select
+                    value={newProduct.season}
+                    onChange={(e) => setNewProduct({ ...newProduct, season: e.target.value })}
+                    className="input-field capitalize"
+                  >
+                    {Array.from(new Set([...seasonList, newProduct.season])).filter(Boolean).map((s) => (
+                      <option key={s} value={s}>{s.replace(/-/g, ' ')}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <select
-                  value={newProduct.brand}
-                  onChange={(e) => setNewProduct({ ...newProduct, brand: e.target.value })}
-                  className="input-field"
-                >
-                  {brands.map((b) => (
-                    <option key={b._id} value={b._id}>{b.name}</option>
-                  ))}
-                </select>
-                <select
-                  value={newProduct.category}
-                  onChange={(e) => setNewProduct({ ...newProduct, category: e.target.value })}
-                  className="input-field"
-                >
-                  {categories.map((c) => (
-                    <option key={c._id} value={c._id}>{c.name}</option>
-                  ))}
-                </select>
+                <div>
+                  <label className="block text-[11px] font-bold text-[#666666] mb-1">Brand</label>
+                  <select
+                    value={newProduct.brand}
+                    onChange={(e) => setNewProduct({ ...newProduct, brand: e.target.value })}
+                    className="input-field"
+                  >
+                    {brands.map((b) => (
+                      <option key={b._id} value={b._id}>{b.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-[#666666] mb-1">Category</label>
+                  <select
+                    value={newProduct.category}
+                    onChange={(e) => setNewProduct({ ...newProduct, category: e.target.value, subcategory: '' })}
+                    className="input-field"
+                  >
+                    {categories
+                      .filter((c) => {
+                        const pid = typeof c.parentCategory === 'string' ? c.parentCategory : c.parentCategory?._id;
+                        return !pid;
+                      })
+                      .map((c) => (
+                        <option key={c._id} value={c._id}>{c.name}</option>
+                      ))}
+                  </select>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-[#666666] mb-1">Subcategory</label>
+                  <select
+                    value={newProduct.subcategory}
+                    onChange={(e) => setNewProduct({ ...newProduct, subcategory: e.target.value })}
+                    className="input-field"
+                    aria-label="Subcategory"
+                  >
+                    <option value="">No Subcategory (Optional)</option>
+                    {categories
+                      .filter((c) => {
+                        const pid = typeof c.parentCategory === 'string' ? c.parentCategory : c.parentCategory?._id;
+                        return pid === newProduct.category;
+                      })
+                      .map((c) => (
+                        <option key={c._id} value={c._id}>{c.name}</option>
+                      ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-[#666666] mb-1">Vehicle Type</label>
+                  <select
+                    value={newProduct.vehicleType}
+                    onChange={(e) =>
+                      setNewProduct({
+                        ...newProduct,
+                        vehicleType: e.target.value as 'passenger-suv' | 'truck-bus',
+                      })
+                    }
+                    className="input-field"
+                    aria-label="Vehicle Type"
+                  >
+                    <option value="passenger-suv">Passenger Cars &amp; SUVs</option>
+                    <option value="truck-bus">Truck &amp; Bus</option>
+                  </select>
+                </div>
+              </div>
+              <div className="p-3 rounded-lg bg-[#F8F9FB] border border-[#E5E7EB] space-y-2.5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#666666]">
+                  Application &amp; Position (Hankook Finder)
+                </p>
+                <div className="space-y-2">
+                  <div>
+                    <label className="block text-[11px] font-bold text-[#111111] mb-1">
+                      Application
+                    </label>
+                    <select
+                      value={newProduct.applications[0] || ''}
+                      onChange={(e) =>
+                        setNewProduct((prev) => ({
+                          ...prev,
+                          applications: e.target.value ? [e.target.value] : [],
+                        }))
+                      }
+                      className="input-field text-sm"
+                      aria-label="Application"
+                    >
+                      <option value="">Select Application</option>
+                      {Array.from(new Set([...applicationList, ...newProduct.applications])).map((app) => (
+                        <option key={app} value={app}>{app}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-[#111111] mb-1.5">
+                      Positions (Select one or more)
+                    </label>
+                    <div className="flex flex-wrap gap-3">
+                      {Array.from(new Set([...positionList, ...newProduct.positions])).map((pos) => (
+                        <label
+                          key={pos}
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#111111] cursor-pointer"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={newProduct.positions.includes(pos)}
+                            onChange={(e) =>
+                              setNewProduct((prev) => ({
+                                ...prev,
+                                positions: e.target.checked
+                                  ? [...prev.positions, pos]
+                                  : prev.positions.filter((x) => x !== pos),
+                              }))
+                            }
+                            className="h-3.5 w-3.5 accent-[#111111] rounded"
+                          />
+                          <span>{pos}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+                <input
+                  type="text"
+                  placeholder="Badges (comma-separated, e.g. M+S, 3PMSF)"
+                  value={newProduct.badges}
+                  onChange={(e) => setNewProduct({ ...newProduct, badges: e.target.value })}
+                  className="input-field text-xs"
+                />
               </div>
               <div className="grid grid-cols-3 gap-2">
                 <input
@@ -1403,6 +2071,21 @@ export default function AdminDashboardPage() {
                 onChange={(e) => setNewCategory({ ...newCategory, name: e.target.value })}
                 className="input-field"
               />
+              <select
+                value={newCategory.parentCategory}
+                onChange={(e) => setNewCategory({ ...newCategory, parentCategory: e.target.value })}
+                className="input-field"
+                aria-label="Parent Category"
+              >
+                <option value="">Main Category (No Parent)</option>
+                {categories
+                  .filter((c) => !c.parentCategory)
+                  .map((c) => (
+                    <option key={c._id} value={c._id}>
+                      {c.name}
+                    </option>
+                  ))}
+              </select>
               <div className="flex gap-2 items-center">
                 <input
                   type="text"
@@ -1455,7 +2138,8 @@ export default function AdminDashboardPage() {
                 <input
                   type="checkbox"
                   name="showInFrontend"
-                  defaultChecked
+                  checked={newCategory.showInFrontend}
+                  onChange={(e) => setNewCategory({ ...newCategory, showInFrontend: e.target.checked })}
                   className="h-4 w-4 accent-[#111111] rounded"
                 />
                 <span>Show in Frontend (Home Page Bento Grid)</span>

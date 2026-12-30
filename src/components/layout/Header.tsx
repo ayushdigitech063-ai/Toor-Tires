@@ -15,6 +15,7 @@ import {
   Truck,
   Globe,
   MapPin,
+  ChevronRight,
 } from 'lucide-react';
 import { useStore } from '@/components/providers/Providers';
 import { LeadCaptureForm } from '@/components/forms/LeadCaptureForm';
@@ -49,6 +50,15 @@ const CITY_DROPDOWN = [
   { label: 'Ottawa', href: '/city/ottawa', phone: '(613) 555-0129', tel: '+16135550129' },
 ];
 
+const SEARCH_SUGGESTIONS = [
+  { text: 'Winter Tyres', icon: '❄️' },
+  { text: 'All-Weather Tyres', icon: '🌧️' },
+  { text: 'Michelin Defender 2', icon: '🛞' },
+  { text: '225/65R17', icon: '📏' },
+  { text: 'Truck & SUV Tyres', icon: '🚙' },
+  { text: 'Wheel Alignment', icon: '🔧' },
+];
+
 export function Header() {
   const router = useRouter();
   const pathname = usePathname();
@@ -59,9 +69,13 @@ export function Header() {
   const [quoteModalOpen, setQuoteModalOpen] = useState(false);
   const [cities, setCities] = useState(CITY_DROPDOWN);
   const [selectedCity, setSelectedCity] = useState(CITY_DROPDOWN[0]);
-  const [shopDropdown, setShopDropdown] = useState(SHOP_DROPDOWN);
+  const [shopDropdown, setShopDropdown] = useState<
+    Array<{ label: string; href: string; children?: Array<{ label: string; href: string }> }>
+  >(SHOP_DROPDOWN);
+  const [hoveredShopItem, setHoveredShopItem] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [suggestionIdx, setSuggestionIdx] = useState(0);
   const [language, setLanguage] = useState<'EN' | 'FR'>('EN');
   const [mounted, setMounted] = useState(false);
   const [offerText, setOfferText] = useState('Canada-Wide Shipping Available');
@@ -101,16 +115,29 @@ export function Header() {
       .catch(() => {});
     apiRequest<{
       success: boolean;
-      data?: Array<{ _id: string; name: string; slug: string }>;
+      data?: Array<{ _id: string; name: string; slug: string; parentCategory?: string | { _id: string } | null }>;
     }>(API_ENDPOINTS.CATEGORIES)
       .then((res) => {
         const cats = res?.data;
         if (Array.isArray(cats) && cats.length > 0) {
-          setShopDropdown([
+          const getParentId = (p: string | { _id: string } | null | undefined) =>
+            typeof p === 'string' ? p : p?._id || '';
+          const parents = cats.filter((c) => !getParentId(c.parentCategory));
+          const ordered: Array<{ label: string; href: string; children?: Array<{ label: string; href: string }> }> = [
             { label: 'Shop All Tyres', href: '/shop' },
-            ...cats.map((c) => ({ label: c.name, href: `/${c.slug}` })),
-            { label: 'Shop by Brand', href: '/brands' },
-          ]);
+          ];
+          parents.forEach((parent) => {
+            const subs = cats
+              .filter((c) => getParentId(c.parentCategory) === parent._id)
+              .map((sub) => ({ label: sub.name, href: `/${sub.slug}` }));
+            ordered.push({
+              label: parent.name,
+              href: `/${parent.slug}`,
+              children: subs.length > 0 ? subs : undefined,
+            });
+          });
+          ordered.push({ label: 'Shop by Brand', href: '/brands' });
+          setShopDropdown(ordered);
         }
       })
       .catch(() => {});
@@ -123,6 +150,13 @@ export function Header() {
       // Ignore storage errors
     }
     return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setSuggestionIdx((prev) => (prev + 1) % SEARCH_SUGGESTIONS.length);
+    }, 2500);
+    return () => clearInterval(timer);
   }, []);
 
   const handleSearch = (e: React.FormEvent) => {
@@ -197,7 +231,10 @@ export function Header() {
           </Link>
 
           {/* Shop Tires Dropdown */}
-          <div className="relative group">
+          <div
+            className="relative group"
+            onMouseLeave={() => setHoveredShopItem(null)}
+          >
             <Link
               href="/shop"
               className="inline-flex items-center gap-1 py-2 hover:text-[#FFC400] transition-colors"
@@ -206,19 +243,49 @@ export function Header() {
               <ChevronDown className="h-4 w-4 transition-transform group-hover:rotate-180" />
             </Link>
             <div className="absolute left-0 top-full pt-1 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-150 z-50">
-              <div className="w-56 bg-white border border-[#E5E7EB] rounded-lg shadow-lg py-2">
-                {shopDropdown.map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className="block px-4 py-2 text-sm text-[#111111] hover:bg-[#F5F6F8] hover:text-[#111111] font-medium"
-                  >
-                    {item.label}
-                  </Link>
-                ))}
+              <div className="flex items-start">
+                <div className="w-60 max-h-[70vh] overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden bg-white border border-[#E5E7EB] rounded-lg shadow-lg py-2">
+                  {shopDropdown.map((item) => {
+                    const hasSubs = Boolean(item.children && item.children.length > 0);
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onMouseEnter={() => setHoveredShopItem(hasSubs ? item.href : null)}
+                        className={`flex items-center justify-between px-4 py-2 text-sm font-medium text-[#111111] hover:bg-[#F5F6F8] ${
+                          hoveredShopItem === item.href ? 'bg-[#F5F6F8]' : ''
+                        }`}
+                      >
+                        <span className="truncate">{item.label}</span>
+                        {hasSubs && <ChevronRight className="h-3.5 w-3.5 text-[#666666] shrink-0" />}
+                      </Link>
+                    );
+                  })}
+                </div>
+                {(() => {
+                  const activeParent = shopDropdown.find((i) => i.href === hoveredShopItem);
+                  if (!activeParent?.children?.length) return null;
+                  return (
+                    <div className="ml-1 w-56 max-h-[70vh] overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden bg-white border border-[#E5E7EB] rounded-lg shadow-lg py-2">
+                      {activeParent.children.map((sub) => (
+                        <Link
+                          key={sub.href}
+                          href={sub.href}
+                          className="block px-4 py-2 text-sm font-medium text-[#111111] hover:bg-[#F5F6F8]"
+                        >
+                          {sub.label}
+                        </Link>
+                      ))}
+                    </div>
+                  );
+                })()}
               </div>
             </div>
           </div>
+
+          <Link href="/find-a-tire" className="hover:text-[#FFC400] transition-colors">
+            Find a Tire
+          </Link>
 
           <Link href="/about" className="hover:text-[#FFC400] transition-colors">
             Our Story
@@ -303,14 +370,29 @@ export function Header() {
         <div className="border-t border-[#E5E7EB] bg-[#F5F6F8] py-3">
           <div className="container-app">
             <form onSubmit={handleSearch} className="flex gap-2">
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search by tyre name, brand, or size (e.g. 225/65R17)..."
-                className="input-field flex-1"
-                autoFocus
-              />
+              <div className="relative flex-1">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#666666]" />
+                {!searchQuery && (
+                  <div className="pointer-events-none absolute left-10 right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5 text-sm text-[#666666] truncate">
+                    <span>Search for</span>
+                    <span
+                      key={suggestionIdx}
+                      className="inline-flex items-center gap-1 font-semibold text-[#111111] transition-opacity duration-300"
+                    >
+                      <span>{SEARCH_SUGGESTIONS[suggestionIdx].icon}</span>
+                      <span>{SEARCH_SUGGESTIONS[suggestionIdx].text}</span>
+                    </span>
+                  </div>
+                )}
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  aria-label="Search tyres"
+                  className="input-field w-full pl-10"
+                  autoFocus
+                />
+              </div>
               <button type="submit" className="btn-primary px-5 py-2.5 text-sm">
                 Search
               </button>
@@ -336,17 +418,35 @@ export function Header() {
               </p>
               <div className="pl-3 space-y-1.5 border-l-2 border-[#FFC400]">
                 {shopDropdown.map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setMobileOpen(false)}
-                    className="block py-1 text-sm text-[#111111]"
-                  >
-                    {item.label}
-                  </Link>
+                  <div key={item.href}>
+                    <Link
+                      href={item.href}
+                      onClick={() => setMobileOpen(false)}
+                      className="block py-1 text-sm text-[#111111]"
+                    >
+                      {item.label}
+                    </Link>
+                    {item.children?.map((sub) => (
+                      <Link
+                        key={sub.href}
+                        href={sub.href}
+                        onClick={() => setMobileOpen(false)}
+                        className="block py-1 pl-4 text-xs text-[#555555]"
+                      >
+                        ↳ {sub.label}
+                      </Link>
+                    ))}
+                  </div>
                 ))}
               </div>
             </div>
+            <Link
+              href="/find-a-tire"
+              onClick={() => setMobileOpen(false)}
+              className="block py-2 font-semibold text-[#111111]"
+            >
+              Find a Tire
+            </Link>
             <Link
               href="/about"
               onClick={() => setMobileOpen(false)}

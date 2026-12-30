@@ -1,56 +1,28 @@
-import React from 'react';
+'use client';
+
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight, Award, ShieldCheck, Truck, Users } from 'lucide-react';
 import { Container } from '@/components/ui/Container';
 import { ScrollReveal } from '@/components/ui/ScrollReveal';
-
-const MILESTONES = [
-  {
-    year: '2018',
-    title: 'The Foundation in Canada',
-    description:
-      'TOOR TIRE started with a simple mission: bring reliable, high-performance Tires built for harsh Canadian winters and highways at honest prices.',
-    badge: 'Founded',
-  },
-  {
-    year: '2020',
-    title: 'Direct Factory Imports & Commercial Fleet',
-    description:
-      'Expanded into commercial trucking with 11R22.5 and 11R24.5 radial Tires, becoming an authorized importer serving fleets and independent owner-operators.',
-    badge: 'Fleet Growth',
-  },
-  {
-    year: '2022',
-    title: 'Coast-to-Coast Distribution',
-    description:
-      'Launched regional dispatch hubs across Toronto, Vancouver, Calgary, Edmonton, Winnipeg, and Montreal for fast Canada-wide delivery.',
-    badge: 'National Reach',
-  },
-  {
-    year: '2024',
-    title: 'Digital Fitment & Online Store',
-    description:
-      'Introduced our online Tire catalogue and vehicle fitment tools, making it effortless for drivers to find Winter, All-Weather, and Truck Tires.',
-    badge: 'Innovation',
-  },
-  {
-    year: '2026',
-    title: 'Trusted by Thousands of Drivers',
-    description:
-      'Continuing to lead with quality-tested global brands, expert fitment support, and dedicated service for every Canadian road.',
-    badge: 'Today',
-  },
-];
+import { DEFAULT_ABOUT_CONFIG, loadAboutConfig, type AboutConfig } from '@/lib/aboutConfig';
 
 export default function AboutPage() {
+  const [config, setConfig] = useState<AboutConfig>(DEFAULT_ABOUT_CONFIG);
+
+  useEffect(() => {
+    setConfig(loadAboutConfig());
+  }, []);
+
+  const MILESTONES = config.milestones;
   return (
     <div className="bg-white">
       {/* Hero Banner */}
       <section className="relative bg-[#080808] text-white overflow-hidden pt-32 pb-20 sm:pt-36 sm:pb-24">
         <div className="absolute inset-0">
           <Image
-            src="/images/hero-bg.jpg"
+            src={config.heroImage || '/images/hero-bg.jpg'}
             alt="TOOR TIRE Our Story"
             fill
             priority
@@ -63,17 +35,16 @@ export default function AboutPage() {
           <div className="inline-flex items-center justify-center gap-3 mb-3">
             <span className="h-[2px] w-7 bg-[#FFC400]" />
             <span className="text-xs sm:text-sm font-extrabold italic uppercase tracking-[0.18em] text-[#FFC400]">
-              Our Story
+              {config.heroEyebrow}
             </span>
             <span className="h-[2px] w-7 bg-[#FFC400]" />
           </div>
           <h1 className="font-heading italic text-4xl sm:text-5xl lg:text-6xl font-black uppercase tracking-tight text-white">
-            <span className="text-white">Built for</span>{' '}
-            <span className="text-[#FFC400]">Canadian Roads</span>
+            <span className="text-white">{config.heroTitleWhite}</span>{' '}
+            <span className="text-[#FFC400]">{config.heroTitleYellow}</span>
           </h1>
           <p className="mt-4 text-base sm:text-lg text-gray-200 max-w-2xl mx-auto">
-            From our first warehouse to serving drivers and commercial fleets across Canada,
-            every milestone is driven by safety, quality, and trust.
+            {config.heroSubtitle}
           </p>
         </Container>
       </section>
@@ -84,10 +55,10 @@ export default function AboutPage() {
           <ScrollReveal>
             <div className="text-center max-w-2xl mx-auto mb-14">
               <span className="inline-block px-3 py-1 rounded-full bg-[#FFC400]/20 text-[#111111] text-xs font-extrabold uppercase tracking-wider mb-3">
-                Our Journey
+                {config.journeyBadge}
               </span>
               <h2 className="font-heading italic text-3xl sm:text-4xl font-black uppercase text-[#111111]">
-                Year-by-Year Milestones
+                {config.journeyHeading}
               </h2>
             </div>
 

@@ -22,7 +22,8 @@ import {
 } from 'lucide-react';
 import { apiRequest } from '@/lib/api/client';
 import { API_ENDPOINTS } from '@/lib/api/endpoints';
-import type { Brand, PaginatedResponse, Product, Review, ServiceItem } from '@/lib/api/types';
+import type { Brand, Category, PaginatedResponse, Product, Review, ServiceItem } from '@/lib/api/types';
+import { loadFeaturedProducts } from '@/lib/finderOptions';
 import { Container } from '@/components/ui/Container';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { ProductCard } from '@/components/products/ProductCard';
@@ -115,6 +116,11 @@ export default function HomePage() {
     queryFn: () => apiRequest<{ success: boolean; data: Brand[] }>(API_ENDPOINTS.BRANDS),
   });
 
+  const { data: categoriesRes } = useQuery({
+    queryKey: ['categories'],
+    queryFn: () => apiRequest<{ success: boolean; data: Category[] }>(API_ENDPOINTS.CATEGORIES),
+  });
+
   const { data: servicesRes } = useQuery({
     queryKey: ['services'],
     queryFn: () => apiRequest<{ success: boolean; data: ServiceItem[] }>(API_ENDPOINTS.SERVICES),
@@ -155,6 +161,30 @@ export default function HomePage() {
 
   const featuredProducts = productsRes?.data || [];
   const brands = brandsRes?.data || [];
+  const categories = categoriesRes?.data || [];
+  const tickedProdIds = typeof window !== 'undefined' ? loadFeaturedProducts() : [];
+  const bentoItems =
+    tickedProdIds.length > 0
+      ? featuredProducts
+          .filter((p) => tickedProdIds.includes(p._id))
+          .slice(0, 7)
+          .map((p) => ({
+            id: p._id,
+            name: p.name,
+            description: p.description || `${p.size?.formatted || ''} • ${p.season}`,
+            image: p.images?.[0] || '/images/hero-bg.jpg',
+            href: `/products/${p.slug}`,
+          }))
+      : categories
+          .filter((c) => c.showInFrontend)
+          .slice(0, 7)
+          .map((c) => ({
+            id: c._id,
+            name: c.name,
+            description: c.description || '',
+            image: c.image || '/images/hero-bg.jpg',
+            href: `/${c.slug}`,
+          }));
   const services = servicesRes?.data || [];
   const reviews = reviewsRes?.data || [];
 
@@ -183,151 +213,50 @@ export default function HomePage() {
               </span>
             </ScrollReveal>
 
-            {/* Top-Middle Tile */}
-            <ScrollReveal direction="up" delayMs={120} className="min-h-[220px]">
-            <Link
-              href="/all-weather-tyres"
-              className="relative h-full min-h-[220px] overflow-hidden group bg-[#111111] block"
-            >
-              <Image
-                src="/images/hero-bg.jpg"
-                alt="Weatherflex GT"
-                fill
-                className="object-cover object-center group-hover:scale-105 transition-transform duration-500"
-              />
-              <div className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-[200%] transition-transform duration-1000 bg-linear-to-r from-transparent via-white/25 to-transparent skew-x-[-20deg] z-10" />
-              <div className="absolute inset-0 bg-linear-to-t from-black/85 via-black/25 to-transparent" />
-              <div className="absolute inset-x-5 bottom-5 text-white">
-                <h3 className="font-heading italic text-xl font-black text-white">Weatherflex GT</h3>
-                <p className="text-xs text-gray-200 mt-0.5">All-climate Confidence</p>
-                <span className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-white group-hover:text-[#FFC400] transition-colors">
-                  Learn More
-                  <span className="inline-flex items-center justify-center h-5 w-5 rounded-full bg-white text-[#111111] group-hover:bg-[#FFC400]">
-                    <ArrowRight className="h-3 w-3" />
-                  </span>
-                </span>
-              </div>
-            </Link>
-            </ScrollReveal>
-
-            {/* Right Large 2x2 Tile */}
-            <ScrollReveal direction="right" delayMs={180} className="min-h-[260px] lg:col-span-2 lg:row-span-2">
-            <Link
-              href="/winter-tyres"
-              className="relative h-full min-h-[260px] overflow-hidden group bg-[#111111] block"
-            >
-              <Image
-                src="/images/categories/winter-tyres.jpg"
-                alt="Winter i*cept evo4"
-                fill
-                className="object-cover object-center group-hover:scale-105 transition-transform duration-500"
-              />
-              <div className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-[200%] transition-transform duration-1000 bg-linear-to-r from-transparent via-white/25 to-transparent skew-x-[-20deg] z-10" />
-              <div className="absolute inset-0 bg-linear-to-t from-black/85 via-black/20 to-transparent" />
-              <div className="absolute inset-x-6 bottom-6 text-white">
-                <h3 className="font-heading italic text-2xl sm:text-3xl font-black text-white">
-                  Winter i*cept evo4
-                </h3>
-                <p className="text-xs sm:text-sm text-gray-200 mt-1">
-                  Take Control. All Winter. Every Mile.
-                </p>
-                <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-white group-hover:text-[#FFC400] transition-colors">
-                  Learn More
-                  <span className="inline-flex items-center justify-center h-5 w-5 rounded-full bg-white text-[#111111] group-hover:bg-[#FFC400]">
-                    <ArrowRight className="h-3 w-3" />
-                  </span>
-                </span>
-              </div>
-            </Link>
-            </ScrollReveal>
-
-            {/* Middle-Left Wide 2-Col Tile */}
-            <ScrollReveal direction="left" delayMs={220} className="min-h-[220px] sm:col-span-2">
-            <Link
-              href="/truck-suv-tyres"
-              className="relative h-full min-h-[220px] overflow-hidden group bg-[#111111] block"
-            >
-              <Image
-                src="/images/categories/truck-suv-tyres.jpg"
-                alt="Dynapro AT2 Xtreme"
-                fill
-                className="object-cover object-center group-hover:scale-105 transition-transform duration-500"
-              />
-              <div className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-[200%] transition-transform duration-1000 bg-linear-to-r from-transparent via-white/25 to-transparent skew-x-[-20deg] z-10" />
-              <div className="absolute inset-0 bg-linear-to-t from-black/85 via-black/20 to-transparent" />
-              <div className="absolute inset-x-6 bottom-5 text-white">
-                <h3 className="font-heading italic text-xl sm:text-2xl font-black text-white">
-                  Dynapro AT2 Xtreme
-                </h3>
-                <p className="text-xs text-gray-200 mt-0.5">Tough in all terrains</p>
-                <span className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-white group-hover:text-[#FFC400] transition-colors">
-                  Learn More
-                  <span className="inline-flex items-center justify-center h-5 w-5 rounded-full bg-white text-[#111111] group-hover:bg-[#FFC400]">
-                    <ArrowRight className="h-3 w-3" />
-                  </span>
-                </span>
-              </div>
-            </Link>
-            </ScrollReveal>
-
-            {/* Bottom 4 Equal Tiles */}
-            {[
-              {
-                name: 'iON i*cept',
-                desc: 'EVolutionized to perform more in winter',
-                image: '/images/categories/winter-tyres.jpg',
-                href: '/winter-tyres',
-              },
-              {
-                name: 'KINERGY XP',
-                desc: 'Premium All-Season Control and Comfort',
-                image: '/images/hero-bg.jpg',
-                href: '/all-season-tyres',
-              },
-              {
-                name: 'Dynapro HT2',
-                desc: 'Redefined year-round comfort and durability',
-                image: '/images/categories/truck-suv-tyres.jpg',
-                href: '/truck-suv-tyres',
-              },
-              {
-                name: 'SMART Flex DL12',
-                desc: 'Longer mileage & high-traction commercial Tire',
-                image: '/images/categories/truck-suv-tyres.jpg',
-                href: '/truck-suv-tyres',
-              },
-            ].map((item, idx) => (
-              <ScrollReveal
-                key={item.name}
-                direction={idx < 2 ? 'left' : 'right'}
-                delayMs={100 + idx * 80}
-                className="min-h-[210px]"
-              >
-              <Link
-                href={item.href}
-                className="relative h-full min-h-[210px] overflow-hidden group bg-[#111111] block"
-              >
-                <Image
-                  src={item.image}
-                  alt={item.name}
-                  fill
-                  className="object-cover object-center group-hover:scale-105 transition-transform duration-500"
-                />
-                <div className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-[200%] transition-transform duration-1000 bg-linear-to-r from-transparent via-white/25 to-transparent skew-x-[-20deg] z-10" />
-                <div className="absolute inset-0 bg-linear-to-t from-black/85 via-black/25 to-transparent" />
-                <div className="absolute inset-x-5 bottom-5 text-white">
-                  <h3 className="font-heading italic text-lg font-black text-white">{item.name}</h3>
-                  <p className="text-[11px] text-gray-200 mt-0.5 line-clamp-2">{item.desc}</p>
-                  <span className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-white group-hover:text-[#FFC400] transition-colors">
-                    Learn More
-                    <span className="inline-flex items-center justify-center h-5 w-5 rounded-full bg-white text-[#111111] group-hover:bg-[#FFC400]">
-                      <ArrowRight className="h-3 w-3" />
-                    </span>
-                  </span>
-                </div>
-              </Link>
-              </ScrollReveal>
-            ))}
+            {bentoItems.map((cat, idx) => {
+              const spanClass =
+                idx === 1
+                  ? 'min-h-[260px] lg:col-span-2 lg:row-span-2'
+                  : idx === 2
+                    ? 'min-h-[220px] sm:col-span-2'
+                    : 'min-h-[210px]';
+              return (
+                <ScrollReveal
+                  key={cat.id}
+                  direction={idx === 1 ? 'right' : idx % 2 === 0 ? 'up' : 'left'}
+                  delayMs={80 + idx * 50}
+                  className={spanClass}
+                >
+                  <Link
+                    href={cat.href}
+                    className="relative h-full min-h-[210px] overflow-hidden group bg-[#111111] block"
+                  >
+                    <Image
+                      src={cat.image || '/images/hero-bg.jpg'}
+                      alt={cat.name}
+                      fill
+                      className="object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                    />
+                    <div className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-[200%] transition-transform duration-1000 bg-linear-to-r from-transparent via-white/25 to-transparent skew-x-[-20deg] z-10" />
+                    <div className="absolute inset-0 bg-linear-to-t from-black/85 via-black/25 to-transparent" />
+                    <div className="absolute inset-x-5 bottom-5 text-white">
+                      <h3 className={`font-heading italic font-black text-white ${idx === 1 ? 'text-2xl sm:text-3xl' : 'text-lg sm:text-xl'}`}>
+                        {cat.name}
+                      </h3>
+                      {cat.description && (
+                        <p className="text-xs text-gray-200 mt-0.5 line-clamp-2">{cat.description}</p>
+                      )}
+                      <span className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-white group-hover:text-[#FFC400] transition-colors">
+                        Learn More
+                        <span className="inline-flex items-center justify-center h-5 w-5 rounded-full bg-white text-[#111111] group-hover:bg-[#FFC400]">
+                          <ArrowRight className="h-3 w-3" />
+                        </span>
+                      </span>
+                    </div>
+                  </Link>
+                </ScrollReveal>
+              );
+            })}
           </div>
         </Container></ScrollReveal>
       </section>
@@ -347,13 +276,15 @@ export default function HomePage() {
       )}
 
       {/* G. Featured Products */}
-      <section className="py-16 bg-white">
-        <ScrollReveal><Container>
+      <section className="relative overflow-hidden py-16 bg-[#F1F5F9]">
+        <div className="pointer-events-none absolute -top-16 right-1/4 h-72 w-72 rounded-full bg-sky-300/35 blur-3xl" />
+        <div className="pointer-events-none absolute bottom-0 left-1/4 h-80 w-80 rounded-full bg-blue-300/30 blur-3xl" />
+        <ScrollReveal><Container className="relative z-10">
           <div className="flex flex-col items-center text-center gap-3 mb-10">
             <SectionHeading
               eyebrow="Top Rated Inventory"
               title="Featured Tires"
-              subtitle="API-driven live inventory priced in Canadian Dollars (CAD)."
+              subtitle="Explore our top-selling tyres built for Canadian roads."
             />
             <Link
               href="/shop"
@@ -371,8 +302,12 @@ export default function HomePage() {
       </section>
 
       {/* H. Services Section */}
-      <section className="py-16 bg-[#F5F6F8] border-y border-[#E5E7EB]">
-        <ScrollReveal><Container>
+      <section className="relative overflow-hidden py-16 bg-[#F1F5F9] border-y border-[#E5E7EB]">
+        {/* Ambient cool blue glow behind frosted glass cards */}
+        <div className="pointer-events-none absolute -top-16 left-1/4 h-72 w-72 rounded-full bg-sky-300/35 blur-3xl" />
+        <div className="pointer-events-none absolute bottom-0 right-1/4 h-80 w-80 rounded-full bg-blue-300/30 blur-3xl" />
+        <div className="pointer-events-none absolute top-1/2 -left-16 h-64 w-64 rounded-full bg-slate-300/35 blur-3xl" />
+        <ScrollReveal><Container className="relative z-10">
           <div className="flex flex-col items-center text-center gap-3 mb-10">
             <SectionHeading
               eyebrow="Professional Care"
@@ -427,24 +362,24 @@ export default function HomePage() {
                 key={service._id}
                 type="button"
                 onClick={() => setBookingService(service.name)}
-                className="relative text-left bg-white/45 backdrop-blur-md border border-white/70 shadow-sm rounded-xl p-7 flex flex-col justify-between group hover:bg-white/70 hover:border-[#111111] hover:shadow-lg transition-all duration-200 overflow-hidden cursor-pointer"
+                className="relative text-left bg-slate-900/55 backdrop-blur-xl border border-white/25 shadow-[0_18px_40px_-15px_rgba(15,23,42,0.35)] rounded-xl p-7 flex flex-col justify-between group hover:bg-slate-900/70 hover:border-[#FFC400]/60 hover:shadow-[0_22px_45px_-15px_rgba(15,23,42,0.5)] transition-all duration-200 overflow-hidden cursor-pointer"
               >
                 <div className="absolute top-0 left-0 h-1 w-0 bg-[#FFC400] group-hover:w-full transition-all duration-300" />
                 <div>
                   <div className="flex items-center justify-between mb-5">
-                    <div className="h-12 w-12 rounded-xl bg-[#111111] text-[#FFC400] flex items-center justify-center group-hover:bg-[#FFC400] group-hover:text-[#111111] transition-colors">
+                    <div className="h-12 w-12 rounded-xl bg-white/10 border border-white/15 text-[#FFC400] flex items-center justify-center group-hover:bg-[#FFC400] group-hover:text-[#111111] transition-colors">
                       <Wrench className="h-5 w-5" />
                     </div>
-                    <span className="font-mono text-xs font-extrabold text-[#9CA3AF] group-hover:text-[#111111] transition-colors">
+                    <span className="font-mono text-xs font-extrabold text-white/50 group-hover:text-[#FFC400] transition-colors">
                       0{index + 1}
                     </span>
                   </div>
-                  <h3 className="text-lg font-extrabold text-[#111111]">{service.name}</h3>
-                  <p className="mt-2 text-sm text-[#666666] leading-relaxed">
+                  <h3 className="text-lg font-extrabold text-white">{service.name}</h3>
+                  <p className="mt-2 text-sm text-gray-300 leading-relaxed">
                     {service.shortDescription}
                   </p>
                 </div>
-                <div className="mt-6 pt-4 border-t border-[#E5E7EB] inline-flex items-center justify-between text-xs font-extrabold uppercase tracking-wider text-[#111111]">
+                <div className="mt-6 pt-4 border-t border-white/15 inline-flex items-center justify-between text-xs font-extrabold uppercase tracking-wider text-white">
                   <span>Book Service</span>
                   <ArrowRight className="h-4 w-4 text-[#FFC400] group-hover:translate-x-1 transition-transform" />
                 </div>
@@ -477,8 +412,10 @@ export default function HomePage() {
       </section>
 
       {/* I. Why Choose TOOR TIRE */}
-      <section className="py-16 bg-white">
-        <ScrollReveal><Container>
+      <section className="relative overflow-hidden py-16 bg-[#F1F5F9]">
+        <div className="pointer-events-none absolute -top-16 right-1/4 h-72 w-72 rounded-full bg-sky-300/35 blur-3xl" />
+        <div className="pointer-events-none absolute bottom-0 left-1/4 h-80 w-80 rounded-full bg-blue-300/30 blur-3xl" />
+        <ScrollReveal><Container className="relative z-10">
           <SectionHeading
             eyebrow="The TOOR TIRE Advantage"
             title="Why Choose TOOR TIRE"
@@ -543,8 +480,10 @@ export default function HomePage() {
       )}
 
       {/* K. Our Locations */}
-      <section className="py-16 bg-white">
-        <ScrollReveal><Container>
+      <section className="relative overflow-hidden py-16 bg-[#F1F5F9]">
+        <div className="pointer-events-none absolute -top-16 right-1/4 h-72 w-72 rounded-full bg-sky-300/35 blur-3xl" />
+        <div className="pointer-events-none absolute bottom-0 left-1/4 h-80 w-80 rounded-full bg-blue-300/30 blur-3xl" />
+        <ScrollReveal><Container className="relative z-10">
           <div className="flex flex-col items-center text-center gap-3 mb-10">
             <SectionHeading
               eyebrow="Canada-Wide Service"
@@ -565,23 +504,23 @@ export default function HomePage() {
               <Link
                 key={loc.href}
                 href={loc.href}
-                className="group bg-transparent hover:bg-white/60 backdrop-blur-xs border border-[#E5E7EB] hover:border-[#FFC400] rounded-xl p-6 transition-all hover:shadow-md flex flex-col justify-between"
+                className="group bg-slate-900/55 backdrop-blur-xl border border-white/25 hover:bg-slate-900/70 hover:border-[#FFC400]/60 shadow-[0_18px_40px_-15px_rgba(15,23,42,0.35)] rounded-xl p-6 transition-all flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-center justify-between mb-3">
-                    <div className="h-10 w-10 rounded-lg bg-[#111111] text-[#FFC400] flex items-center justify-center">
+                    <div className="h-10 w-10 rounded-lg bg-white/10 border border-white/15 text-[#FFC400] flex items-center justify-center group-hover:bg-[#FFC400] group-hover:text-[#111111] transition-colors">
                       <MapPin className="h-5 w-5" />
                     </div>
-                    <span className="text-xs font-bold uppercase tracking-wider text-[#666666]">
+                    <span className="text-xs font-bold uppercase tracking-wider text-white/60">
                       {loc.province}
                     </span>
                   </div>
-                  <h3 className="font-heading italic text-xl font-extrabold text-[#111111] group-hover:text-[#FFC400] transition-colors">
+                  <h3 className="font-heading italic text-xl font-extrabold text-white group-hover:text-[#FFC400] transition-colors">
                     {loc.city}
                   </h3>
-                  <p className="mt-1.5 text-sm text-[#666666]">{loc.note}</p>
+                  <p className="mt-1.5 text-sm text-gray-200">{loc.note}</p>
                 </div>
-                <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#111111] group-hover:translate-x-1 transition-transform">
+                <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-white group-hover:translate-x-1 transition-transform">
                   Explore {loc.city} <ArrowRight className="h-3.5 w-3.5 text-[#FFC400]" />
                 </span>
               </Link>

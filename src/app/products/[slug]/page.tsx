@@ -36,7 +36,7 @@ function ProductDetailContent() {
   const wishlisted = isInWishlist(product._id);
 
   return (
-    <div className="py-10 bg-white">
+    <div className="pt-28 sm:pt-32 pb-16 bg-white">
       <Container>
         <Breadcrumb
           items={[
@@ -47,11 +47,11 @@ function ProductDetailContent() {
 
         <div className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-10">
           {/* Image */}
-          <div className="lg:col-span-6 bg-[#F5F6F8] border border-[#E5E7EB] rounded-xl p-8 flex items-center justify-center aspect-4/3">
+          <div className="lg:col-span-6 bg-[#F5F6F8] border border-[#E5E7EB] rounded-2xl overflow-hidden flex items-center justify-center aspect-4/3">
             <img
               src={product.images?.[0] || '/images/hero-bg.jpg'}
               alt={product.name}
-              className="max-h-full max-w-full object-contain"
+              className="w-full h-full object-cover"
             />
           </div>
 
@@ -78,14 +78,26 @@ function ProductDetailContent() {
             </div>
 
             <div className="pt-2">
-              <div className="text-3xl font-extrabold text-[#111111]">
-                ${product.priceCAD.toFixed(2)}{' '}
-                <span className="text-sm font-semibold text-[#666666]">CAD / tyre</span>
-              </div>
-              {product.originalPriceCAD && product.originalPriceCAD > product.priceCAD && (
-                <div className="text-sm text-[#666666] line-through">
-                  ${product.originalPriceCAD.toFixed(2)} CAD
-                </div>
+              {product.priceCAD && product.priceCAD > 0 ? (
+                <>
+                  <div className="text-3xl font-extrabold text-[#111111]">
+                    ${product.priceCAD.toFixed(2)}{' '}
+                    <span className="text-sm font-semibold text-[#666666]">CAD / tyre</span>
+                  </div>
+                  {product.originalPriceCAD && product.originalPriceCAD > product.priceCAD && (
+                    <div className="text-sm text-[#666666] line-through">
+                      ${product.originalPriceCAD.toFixed(2)} CAD
+                    </div>
+                  )}
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setQuoteOpen(true)}
+                  className="text-xl font-extrabold text-[#111111] hover:text-[#D97706] underline underline-offset-4 cursor-pointer"
+                >
+                  Request for Price
+                </button>
               )}
             </div>
 

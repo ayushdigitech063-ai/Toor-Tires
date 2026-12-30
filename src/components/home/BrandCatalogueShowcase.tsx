@@ -4,6 +4,10 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { apiRequest } from '@/lib/api/client';
+import { API_ENDPOINTS } from '@/lib/api/endpoints';
+import type { Category, PaginatedResponse, Product } from '@/lib/api/types';
+import { loadFeaturedCategories, loadFeaturedProducts } from '@/lib/finderOptions';
 
 interface TyreModel {
   name: string;
@@ -186,29 +190,85 @@ function TyreCardImageSlider({ images, alt }: { images: string[]; alt: string })
 
 export function BrandCatalogueShowcase() {
   const [activeIndex, setActiveIndex] = useState(0);
+  const [seriesList, setSeriesList] = useState<BrandSeries[]>(BRAND_SERIES);
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setActiveIndex((prev) => (prev + 1) % BRAND_SERIES.length);
-    }, 6000);
-    return () => clearInterval(timer);
+    Promise.all([
+      apiRequest<{ success: boolean; data: Category[] }>(API_ENDPOINTS.CATEGORIES),
+      apiRequest<PaginatedResponse<Product>>(API_ENDPOINTS.PRODUCTS, { params: { limit: 50 } }),
+    ])
+      .then(([catsRes, prodsRes]) => {
+        const cats = catsRes?.data || [];
+        const prods = prodsRes?.data || [];
+        const featuredCatIds = loadFeaturedCategories();
+        const featuredProdIds = loadFeaturedProducts();
+
+        const selectedCats =
+          featuredCatIds.length > 0
+            ? cats.filter((c) => featuredCatIds.includes(c._id))
+            : cats;
+
+        const dynamic: BrandSeries[] = selectedCats
+          .map((cat) => {
+            const catProds = prods.filter((p) => {
+              const cid = typeof p.category === 'string' ? p.category : p.category?._id;
+              const sid = typeof p.subcategory === 'string' ? p.subcategory : p.subcategory?._id;
+              return cid === cat._id || sid === cat._id;
+            });
+            const featuredInCat =
+              featuredProdIds.length > 0
+                ? catProds.filter((p) => featuredProdIds.includes(p._id))
+                : catProds;
+            const matching = featuredInCat.length > 0 ? featuredInCat : catProds;
+            return {
+              id: cat._id,
+              brand: cat.name.toUpperCase(),
+              title: cat.name,
+              subtitle: cat.description || `Explore our ${cat.name} range built for Canadian roads.`,
+              bannerImage: cat.image || matching[0]?.images?.[0] || '/images/hero-bg.jpg',
+              href: `/${cat.slug}`,
+              Tires: matching.slice(0, 3).map((p) => ({
+                name: p.name,
+                badge: p.badges?.[0] || p.size?.formatted || p.season.toUpperCase(),
+                tagline: p.description || `${p.size?.formatted || ''} • ${p.season}`,
+                images: p.images?.length ? p.images : ['/images/hero-bg.jpg'],
+                href: `/products/${p.slug}`,
+              })),
+            };
+          })
+          .slice(0, 4);
+
+        if (dynamic.length > 0) {
+          setSeriesList(dynamic);
+          setActiveIndex(0);
+        }
+      })
+      .catch(() => {});
   }, []);
 
-  const current = BRAND_SERIES[activeIndex];
+  useEffect(() => {
+    if (seriesList.length <= 1) return;
+    const timer = setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % seriesList.length);
+    }, 6000);
+    return () => clearInterval(timer);
+  }, [seriesList.length]);
+
+  const current = seriesList[activeIndex % seriesList.length];
 
   const handlePrev = () => {
-    setActiveIndex((prev) => (prev - 1 + BRAND_SERIES.length) % BRAND_SERIES.length);
+    setActiveIndex((prev) => (prev - 1 + seriesList.length) % seriesList.length);
   };
 
   const handleNext = () => {
-    setActiveIndex((prev) => (prev + 1) % BRAND_SERIES.length);
+    setActiveIndex((prev) => (prev + 1) % seriesList.length);
   };
 
   return (
     <div className="space-y-8">
       {/* Top Series Selector Tabs */}
       <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
-        {BRAND_SERIES.map((series, idx) => (
+        {seriesList.map((series, idx) => (
           <button
             key={series.id}
             type="button"

@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/api/client';
 import { API_ENDPOINTS } from '@/lib/api/endpoints';
-import type { PaginatedResponse, Product } from '@/lib/api/types';
+import type { Category, PaginatedResponse, Product } from '@/lib/api/types';
 import { Container } from '@/components/ui/Container';
 import { Breadcrumb } from '@/components/ui/Breadcrumb';
 import { ProductCard } from '@/components/products/ProductCard';
@@ -20,6 +20,7 @@ interface ProductCatalogViewProps {
   breadcrumbLabel: string;
   initialSeason?: string;
   initialBrand?: string;
+  initialCategory?: string;
   initialSearch?: string;
   initialWidth?: string;
   initialAspectRatio?: string;
@@ -35,6 +36,7 @@ export function ProductCatalogView({
   breadcrumbLabel,
   initialSeason = '',
   initialBrand = '',
+  initialCategory = '',
   initialSearch = '',
   initialWidth = '',
   initialAspectRatio = '',
@@ -46,8 +48,15 @@ export function ProductCatalogView({
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState('featured');
   const [season, setSeason] = useState(initialSeason);
+  const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [search, setSearch] = useState(initialSearch);
   const [cursorPos, setCursorPos] = useState<{ x: number; y: number } | null>(null);
+
+  const { data: categoriesRes } = useQuery({
+    queryKey: ['categories'],
+    queryFn: () => apiRequest<{ success: boolean; data: Category[] }>(API_ENDPOINTS.CATEGORIES),
+  });
+  const categories = categoriesRes?.data || [];
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: [
@@ -56,6 +65,7 @@ export function ProductCatalogView({
       sort,
       season,
       initialBrand,
+      selectedCategory,
       search,
       initialWidth,
       initialAspectRatio,
@@ -72,6 +82,7 @@ export function ProductCatalogView({
           sort,
           season: season || undefined,
           brand: initialBrand || undefined,
+          category: selectedCategory || undefined,
           search: search || undefined,
           width: initialWidth || undefined,
           aspectRatio: initialAspectRatio || undefined,
@@ -135,29 +146,39 @@ export function ProductCatalogView({
             </select>
           </div>
 
-          {!initialSeason && (
+          {!initialSeason && !initialCategory && (
             <div className="flex flex-wrap items-center gap-2">
-              {[
-                { label: 'All Tires', value: '' },
-                { label: 'Winter Tires', value: 'winter' },
-                { label: 'All-Weather', value: 'all-weather' },
-                { label: 'All-Season', value: 'all-season' },
-                { label: 'Truck & SUV', value: 'truck-suv' },
-              ].map((cat) => (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedCategory('');
+                  setSeason('');
+                  setPage(1);
+                }}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+                  !selectedCategory && !season
+                    ? 'bg-[#111111] text-[#FFC400]'
+                    : 'bg-[#F5F6F8] text-[#111111] hover:bg-gray-200'
+                }`}
+              >
+                All Tires
+              </button>
+              {categories.map((cat) => (
                 <button
-                  key={cat.value}
+                  key={cat._id}
                   type="button"
                   onClick={() => {
-                    setSeason(cat.value);
+                    setSelectedCategory(cat._id);
+                    setSeason('');
                     setPage(1);
                   }}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
-                    season === cat.value
+                    selectedCategory === cat._id
                       ? 'bg-[#111111] text-[#FFC400]'
                       : 'bg-[#F5F6F8] text-[#111111] hover:bg-gray-200'
                   }`}
                 >
-                  {cat.label}
+                  {cat.name}
                 </button>
               ))}
             </div>

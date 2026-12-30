@@ -74,14 +74,7 @@ export function BrandCarousel3D({ brands }: { brands: Brand[] }) {
               />
               <div className="absolute inset-0 bg-linear-to-t from-black/90 via-black/55 to-black/35" />
 
-              {/* Partner Logo + Brand Name */}
-              <div className="relative z-10 h-12 w-12 flex items-center justify-center">
-                <img
-                  src={brand.logo || `/logos/brands/${brand.slug}.svg`}
-                  alt={`${brand.name} logo`}
-                  className="h-full w-full object-contain drop-shadow-md"
-                />
-              </div>
+              {/* Brand Name */}
               <span className="relative z-10 font-extrabold text-sm sm:text-base text-white tracking-tight drop-shadow-sm">
                 {brand.name}
               </span>

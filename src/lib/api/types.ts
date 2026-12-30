@@ -21,6 +21,8 @@ export interface Category {
   slug: string;
   description: string;
   image: string;
+  parentCategory?: string | Category | null;
+  showInFrontend?: boolean;
   productCount?: number;
 }
 
@@ -41,6 +43,11 @@ export interface Product {
   sku: string;
   brand: Brand | string;
   category: Category | string;
+  subcategory?: Category | string | null;
+  vehicleType?: 'passenger-suv' | 'truck-bus';
+  applications?: string[];
+  positions?: string[];
+  badges?: string[];
   season: 'winter' | 'all-weather' | 'all-season' | 'truck-suv';
   size: {
     width: number;
