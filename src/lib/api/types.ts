@@ -60,7 +60,16 @@ export interface Product {
   stock: number;
   images: string[];
   description: string;
+  intendedUse?: string;
   features: string[];
+  sizeVariants?: Array<{
+    size: string;
+    plyRating?: string;
+    treadDepth?: string;
+    loadIndex?: string;
+    maxLoad?: string;
+    isPopular?: boolean;
+  }>;
   specifications: {
     loadIndex?: string;
     speedRating?: string;

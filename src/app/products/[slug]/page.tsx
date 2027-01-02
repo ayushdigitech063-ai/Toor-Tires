@@ -1,7 +1,7 @@
 'use client';
 
 import React, { Suspense, useState } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { ShoppingCart, Heart, Star, CheckCircle2, ShieldCheck, FileText } from 'lucide-react';
 import { apiRequest } from '@/lib/api/client';
@@ -17,10 +17,14 @@ import { QuotationModal } from '@/components/forms/QuotationModal';
 
 function ProductDetailContent() {
   const params = useParams<{ slug: string }>();
+  const searchParams = useSearchParams();
+  const initialSize = searchParams.get('size') || '';
   const slug = params?.slug || '';
   const { addToCart, toggleWishlist, isInWishlist } = useStore();
   const [quantity, setQuantity] = useState(4);
   const [quoteOpen, setQuoteOpen] = useState(false);
+  const [activeImageIdx, setActiveImageIdx] = useState(0);
+  const [selectedSize, setSelectedSize] = useState(initialSize);
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['product', slug],
@@ -34,6 +38,9 @@ function ProductDetailContent() {
   const product = data.data;
   const brandName = typeof product.brand === 'string' ? product.brand : product.brand?.name || '';
   const wishlisted = isInWishlist(product._id);
+  const variants = product.sizeVariants && product.sizeVariants.length > 0 ? product.sizeVariants : [];
+  const activeSize = selectedSize || initialSize || variants[0]?.size || product.size.formatted;
+  const activeVariant = variants.find((v) => v.size === activeSize) || variants[0];
 
   return (
     <div className="pt-28 sm:pt-32 pb-16 bg-white">
@@ -46,13 +53,37 @@ function ProductDetailContent() {
         />
 
         <div className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-10">
-          {/* Image */}
-          <div className="lg:col-span-6 bg-[#F5F6F8] border border-[#E5E7EB] rounded-2xl overflow-hidden flex items-center justify-center aspect-4/3">
-            <img
-              src={product.images?.[0] || '/images/hero-bg.jpg'}
-              alt={product.name}
-              className="w-full h-full object-cover"
-            />
+          {/* Image Gallery */}
+          <div className="lg:col-span-6 space-y-3">
+            <div className="bg-[#F5F6F8] border border-[#E5E7EB] rounded-2xl overflow-hidden flex items-center justify-center aspect-4/3">
+              <img
+                src={product.images?.[activeImageIdx] || product.images?.[0] || '/images/hero-bg.jpg'}
+                alt={product.name}
+                className="w-full h-full object-cover"
+              />
+            </div>
+            {product.images && product.images.length > 1 && (
+              <div className="grid grid-cols-3 gap-3">
+                {product.images.slice(0, 3).map((imgUrl, idx) => (
+                  <button
+                    key={`${imgUrl}-${idx}`}
+                    type="button"
+                    onClick={() => setActiveImageIdx(idx)}
+                    className={`aspect-4/3 rounded-xl overflow-hidden border-2 transition-all cursor-pointer ${
+                      activeImageIdx === idx
+                        ? 'border-[#FFC400]'
+                        : 'border-[#E5E7EB] hover:border-[#111111]'
+                    }`}
+                  >
+                    <img
+                      src={imgUrl}
+                      alt={`${product.name} view ${idx + 1}`}
+                      className="w-full h-full object-cover"
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Info */}
@@ -62,9 +93,41 @@ function ProductDetailContent() {
                 {brandName}
               </span>
               <h1 className="mt-3 text-3xl font-extrabold text-[#111111]">{product.name}</h1>
+              {product.positions && product.positions.length > 0 && (
+                <p className="mt-1 text-xs font-extrabold uppercase tracking-widest text-[#B91C1C]">
+                  {product.positions.join(' / ')}
+                </p>
+              )}
               <p className="mt-1 text-sm font-mono text-[#666666]">
-                Size: {product.size.formatted} &middot; SKU: {product.sku}
+                Size: {activeSize} &middot; SKU: {product.sku}
               </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {variants.length > 0 ? (
+                  variants.map((v) => (
+                    <button
+                      key={v.size}
+                      type="button"
+                      onClick={() => setSelectedSize(v.size)}
+                      className={`px-3 py-1 rounded-md border-2 text-xs font-mono font-extrabold transition-colors cursor-pointer ${
+                        activeSize === v.size
+                          ? 'border-[#FFC400] bg-[#FFC400]/10 text-[#111111]'
+                          : 'border-[#E5E7EB] bg-[#F5F6F8] text-[#666666] hover:border-[#111111]'
+                      }`}
+                    >
+                      {v.size}
+                    </button>
+                  ))
+                ) : (
+                  <span className="px-3 py-1 rounded-md border-2 border-[#FFC400] bg-[#FFC400]/10 text-xs font-mono font-extrabold text-[#111111]">
+                    {activeSize}
+                  </span>
+                )}
+              </div>
+              {product.intendedUse && (
+                <div className="mt-3 p-3 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#7F1D1D] font-medium">
+                  {product.intendedUse}
+                </div>
+              )}
             </div>
 
             <div className="flex items-center gap-2">
@@ -101,7 +164,74 @@ function ProductDetailContent() {
               )}
             </div>
 
-            <p className="text-sm text-[#666666] leading-relaxed">{product.description}</p>
+            <div className="pt-4 border-t border-[#E5E7EB]">
+              <p className="text-[11px] font-extrabold uppercase tracking-widest text-[#B91C1C]">
+                About This Tire
+              </p>
+              <h2 className="mt-1 text-lg font-extrabold text-[#111111]">
+                {brandName ? `${brandName} ${product.name}` : product.name}
+              </h2>
+              <p className="mt-2 text-sm text-[#666666] leading-relaxed">{product.description}</p>
+            </div>
+
+            {product.features && product.features.length > 0 && (
+              <div className="space-y-2 pt-2">
+                {product.features.map((feat, i) => (
+                  <div
+                    key={i}
+                    className="flex items-start gap-3 p-3 rounded-lg bg-[#F8F9FB] border border-[#E5E7EB]"
+                  >
+                    <span className="font-mono text-sm font-black text-[#B91C1C]">
+                      0{i + 1}
+                    </span>
+                    <span className="text-xs text-[#374151] leading-relaxed">{feat}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {variants.length > 0 && (
+              <div className="pt-4 border-t border-[#E5E7EB] space-y-2">
+                <p className="text-[11px] font-extrabold uppercase tracking-widest text-[#B91C1C]">
+                  Technical Specifications
+                </p>
+                <h3 className="text-base font-extrabold text-[#111111]">
+                  Size &amp; Load Guide
+                </h3>
+                <div className="overflow-x-auto border border-[#E5E7EB] rounded-xl">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-[#F5F6F8] text-[#666666] uppercase">
+                      <tr>
+                        <th className="px-3 py-2.5">Size</th>
+                        <th className="px-3 py-2.5">Ply Rating</th>
+                        <th className="px-3 py-2.5">Tread Depth</th>
+                        <th className="px-3 py-2.5">Load Index</th>
+                        <th className="px-3 py-2.5">Max Load</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E5E7EB]">
+                      {variants.map((v) => (
+                        <tr
+                          key={v.size}
+                          onClick={() => setSelectedSize(v.size)}
+                          className={`cursor-pointer transition-colors ${
+                            activeVariant?.size === v.size
+                              ? 'bg-[#FEF2F2] font-bold'
+                              : 'hover:bg-[#F5F6F8]'
+                          }`}
+                        >
+                          <td className="px-3 py-2.5 font-mono text-[#111111]">{v.size}</td>
+                          <td className="px-3 py-2.5">{v.plyRating || '—'}</td>
+                          <td className="px-3 py-2.5">{v.treadDepth || '—'}</td>
+                          <td className="px-3 py-2.5">{v.loadIndex || '—'}</td>
+                          <td className="px-3 py-2.5">{v.maxLoad || '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
 
             {/* Quantity & Cart */}
             <div className="flex flex-wrap items-center gap-3 pt-2">

@@ -80,6 +80,8 @@ export default function AdminDashboardPage() {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [offerText, setOfferText] = useState('Canada-Wide Shipping Available');
   const [offerEnabled, setOfferEnabled] = useState(true);
+  const [shippingText, setShippingText] = useState('Canada-Wide Shipping Available');
+  const [supportText, setSupportText] = useState('Customer Support: Mon–Sat');
   const [selectedCity, setSelectedCity] = useState('All');
   const [cities, setCities] = useState<string[]>(DEFAULT_CITIES);
   const [newCityName, setNewCityName] = useState('');
@@ -133,7 +135,14 @@ export default function AdminDashboardPage() {
     priceCAD: '199.99',
     stock: '20',
     image: '/images/categories/winter-tyres.jpg',
+    images: [] as string[],
     description: '',
+    intendedUse: '',
+    featuresText: '',
+    treadDepth: '',
+    loadIndex: '',
+    speedRating: '',
+    sizeVariants: [] as Array<{ size: string; plyRating: string; treadDepth: string; loadIndex: string; maxLoad: string }>,
     isFeatured: true,
   });
   const [loading, setLoading] = useState(true);
@@ -273,7 +282,20 @@ export default function AdminDashboardPage() {
       priceCAD: String(product.priceCAD ?? ''),
       stock: String(product.stock ?? '0'),
       image: product.images?.[0] || '/images/categories/winter-tyres.jpg',
+      images: product.images?.length ? [...product.images] : [],
       description: product.description || '',
+      intendedUse: product.intendedUse || '',
+      featuresText: (product.features || []).join('\n'),
+      treadDepth: product.specifications?.treadDepth || '',
+      loadIndex: product.specifications?.loadIndex || '',
+      speedRating: product.specifications?.speedRating || '',
+      sizeVariants: (product.sizeVariants || []).map((v) => ({
+        size: v.size || '',
+        plyRating: v.plyRating || '',
+        treadDepth: v.treadDepth || '',
+        loadIndex: v.loadIndex || '',
+        maxLoad: v.maxLoad || '',
+      })),
       isFeatured: Boolean(product.isFeatured),
     });
     setShowAddProduct(true);
@@ -321,8 +343,19 @@ export default function AdminDashboardPage() {
         },
         priceCAD: Number(newProduct.priceCAD),
         stock: Number(newProduct.stock),
-        images: [newProduct.image],
+        images: newProduct.images.length > 0 ? newProduct.images.filter(Boolean) : [newProduct.image],
         description: newProduct.description,
+        intendedUse: newProduct.intendedUse.trim(),
+        features: newProduct.featuresText
+          .split('\n')
+          .map((f) => f.trim())
+          .filter(Boolean),
+        specifications: {
+          treadDepth: newProduct.treadDepth.trim(),
+          loadIndex: newProduct.loadIndex.trim(),
+          speedRating: newProduct.speedRating.trim(),
+        },
+        sizeVariants: newProduct.sizeVariants.filter((v) => v.size.trim()),
         isFeatured: newProduct.isFeatured,
       };
 
@@ -998,7 +1031,14 @@ export default function AdminDashboardPage() {
                       priceCAD: '199.99',
                       stock: '20',
                       image: '/images/categories/winter-tyres.jpg',
+                      images: [],
                       description: '',
+                      intendedUse: '',
+                      featuresText: '',
+                      treadDepth: '',
+                      loadIndex: '',
+                      speedRating: '',
+                      sizeVariants: [],
                       isFeatured: true,
                     });
                     setShowAddProduct(true);
@@ -1025,7 +1065,7 @@ export default function AdminDashboardPage() {
                   {products.length === 0 ? (
                     <tr>
                       <td colSpan={7} className="px-4 py-8 text-center text-[#666666]">
-                        No products in database yet.
+                        No products added yet.
                       </td>
                     </tr>
                   ) : (
@@ -1587,9 +1627,9 @@ export default function AdminDashboardPage() {
                     await apiRequest(API_ENDPOINTS.HOME_CONFIG, {
                       method: 'PUT',
                       headers: { Authorization: `Bearer ${token || ''}` },
-                      body: JSON.stringify({ offerText, offerEnabled }),
+                      body: JSON.stringify({ offerText, offerEnabled, shippingText, supportText }),
                     });
-                    toast.success(`Offer bar ${offerEnabled ? 'activated' : 'deactivated'} & saved to database!`);
+                    toast.success(`Offer bar ${offerEnabled ? 'activated' : 'deactivated'}!`);
                   } catch (err) {
                     toast.error(err instanceof Error ? err.message : 'Failed to save offer bar');
                   }
@@ -1598,13 +1638,37 @@ export default function AdminDashboardPage() {
               >
                 <div>
                   <label className="block text-xs font-bold uppercase text-[#111111] mb-1.5">
-                    Offer Banner Text
+                    Left Shipping Text (Static)
+                  </label>
+                  <input
+                    type="text"
+                    value={shippingText}
+                    onChange={(e) => setShippingText(e.target.value)}
+                    placeholder="e.g. Canada-Wide Shipping Available"
+                    className="input-field"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase text-[#111111] mb-1.5">
+                    Offer Banner Text (Marquee)
                   </label>
                   <input
                     type="text"
                     value={offerText}
                     onChange={(e) => setOfferText(e.target.value)}
                     placeholder="e.g. Winter Offer: Free Shipping on 4+ Tyres!"
+                    className="input-field"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase text-[#111111] mb-1.5">
+                    Right Support Text
+                  </label>
+                  <input
+                    type="text"
+                    value={supportText}
+                    onChange={(e) => setSupportText(e.target.value)}
+                    placeholder="e.g. Customer Support: Mon–Sat"
                     className="input-field"
                   />
                 </div>
@@ -1658,6 +1722,9 @@ export default function AdminDashboardPage() {
                         <img
                           src={b.logo || `/logos/brands/${b.slug}.svg`}
                           alt={`${b.name} logo`}
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                          }}
                           className="h-full w-full object-contain"
                         />
                       </div>
@@ -1959,46 +2026,145 @@ export default function AdminDashboardPage() {
                   className="input-field"
                 />
               </div>
-              <div className="flex gap-2 items-center">
-                <input
-                  type="text"
-                  placeholder="Image URL or upload to Cloudinary..."
-                  value={newProduct.image}
-                  onChange={(e) => setNewProduct({ ...newProduct, image: e.target.value })}
-                  className="input-field flex-1"
-                />
-                <label className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-md bg-[#111111] text-[#FFC400] text-xs font-bold hover:bg-[#262626] cursor-pointer shrink-0">
-                  <span>Upload</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={async (e) => {
-                      const file = e.target.files?.[0];
-                      if (!file) return;
-                      const reader = new FileReader();
-                      reader.onload = async () => {
-                        try {
-                          const res = await apiRequest<{ success: boolean; url: string }>(
-                            API_ENDPOINTS.UPLOAD,
-                            {
-                              method: 'POST',
-                              headers: { Authorization: `Bearer ${token || ''}` },
-                              body: JSON.stringify({ image: reader.result }),
-                            }
-                          );
-                          if (res.url) {
-                            setNewProduct((prev) => ({ ...prev, image: res.url }));
-                            toast.success('Product image uploaded to Cloudinary!');
-                          }
-                        } catch (err) {
-                          toast.error(err instanceof Error ? err.message : 'Upload failed');
+              <div className="p-3 rounded-lg bg-[#F8F9FB] border border-[#E5E7EB] space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#666666]">
+                    Product Photos ({newProduct.images.length}/3 — 1st is Main)
+                  </p>
+                </div>
+
+                {newProduct.images.length > 0 && (
+                  <div className="space-y-2">
+                    {newProduct.images.map((imgUrl, idx) => (
+                      <div
+                        key={`${imgUrl}-${idx}`}
+                        className="flex items-center gap-2.5 bg-white p-2 rounded-lg border border-[#E5E7EB]"
+                      >
+                        <img
+                          src={imgUrl}
+                          alt={`Product ${idx + 1}`}
+                          className="h-11 w-11 rounded object-cover border border-[#E5E7EB] shrink-0"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <span className="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-[#111111] text-[#FFC400]">
+                            {idx === 0 ? '1 • Main' : `${idx + 1}`}
+                          </span>
+                          <p className="text-[11px] text-[#666666] truncate mt-0.5">{imgUrl}</p>
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            disabled={idx === 0}
+                            onClick={() => {
+                              const next = [...newProduct.images];
+                              [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+                              setNewProduct((prev) => ({ ...prev, images: next, image: next[0] || prev.image }));
+                            }}
+                            className="px-2 py-1 rounded bg-[#F5F6F8] text-xs font-bold text-[#111111] disabled:opacity-30 cursor-pointer"
+                            title="Move up"
+                          >
+                            ↑
+                          </button>
+                          <button
+                            type="button"
+                            disabled={idx === newProduct.images.length - 1}
+                            onClick={() => {
+                              const next = [...newProduct.images];
+                              [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
+                              setNewProduct((prev) => ({ ...prev, images: next, image: next[0] || prev.image }));
+                            }}
+                            className="px-2 py-1 rounded bg-[#F5F6F8] text-xs font-bold text-[#111111] disabled:opacity-30 cursor-pointer"
+                            title="Move down"
+                          >
+                            ↓
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const next = newProduct.images.filter((_, i) => i !== idx);
+                              setNewProduct((prev) => ({ ...prev, images: next, image: next[0] || '' }));
+                            }}
+                            className="p-1 text-red-600 hover:bg-red-50 rounded cursor-pointer"
+                            aria-label="Remove photo"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {newProduct.images.length < 3 && (
+                  <div className="flex gap-2 items-center">
+                    <input
+                      type="text"
+                      placeholder="Paste image URL or upload (max 3)..."
+                      value={newProduct.image}
+                      onChange={(e) => setNewProduct({ ...newProduct, image: e.target.value })}
+                      className="input-field flex-1 text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const url = newProduct.image.trim();
+                        if (!url) return;
+                        if (newProduct.images.length >= 3) {
+                          toast.error('Maximum 3 photos allowed per product');
+                          return;
                         }
-                      };
-                      reader.readAsDataURL(file);
-                    }}
-                  />
-                </label>
+                        setNewProduct((prev) => ({
+                          ...prev,
+                          images: [...prev.images, url],
+                          image: '',
+                        }));
+                      }}
+                      className="px-3 py-2.5 rounded-md border border-[#E5E7EB] bg-white text-xs font-bold text-[#111111] hover:border-[#111111] cursor-pointer shrink-0"
+                    >
+                      + Add
+                    </button>
+                    <label className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-md bg-[#111111] text-[#FFC400] text-xs font-bold hover:bg-[#262626] cursor-pointer shrink-0">
+                      <span>Upload</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          if (newProduct.images.length >= 3) {
+                            toast.error('Maximum 3 photos allowed per product');
+                            return;
+                          }
+                          const reader = new FileReader();
+                          reader.onload = async () => {
+                            try {
+                              const res = await apiRequest<{ success: boolean; url: string }>(
+                                API_ENDPOINTS.UPLOAD,
+                                {
+                                  method: 'POST',
+                                  headers: { Authorization: `Bearer ${token || ''}` },
+                                  body: JSON.stringify({ image: reader.result }),
+                                }
+                              );
+                              if (res.url) {
+                                setNewProduct((prev) => ({
+                                  ...prev,
+                                  images: [...prev.images, res.url].slice(0, 3),
+                                  image: '',
+                                }));
+                                toast.success('Product image uploaded!');
+                              }
+                            } catch (err) {
+                              toast.error(err instanceof Error ? err.message : 'Upload failed');
+                            }
+                          };
+                          reader.readAsDataURL(file);
+                        }}
+                      />
+                    </label>
+                  </div>
+                )}
               </div>
               <div className="space-y-2">
                 <select
@@ -2043,6 +2209,144 @@ export default function AdminDashboardPage() {
                 onChange={(e) => setNewProduct({ ...newProduct, description: e.target.value })}
                 className="input-field"
               />
+              <div className="p-3 rounded-lg bg-[#F8F9FB] border border-[#E5E7EB] space-y-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#666666]">
+                  Key Features &amp; Specs (Shown on Product Card)
+                </p>
+                <textarea
+                  rows={3}
+                  placeholder="Key features (one per line)&#10;e.g. Three-way groove pattern for stable handling&#10;Reinforced shoulders resist uneven wear"
+                  value={newProduct.featuresText}
+                  onChange={(e) => setNewProduct({ ...newProduct, featuresText: e.target.value })}
+                  className="input-field text-xs"
+                />
+                <input
+                  type="text"
+                  placeholder="Intended Use (e.g. Ideal for long-haul fleets...)"
+                  value={newProduct.intendedUse}
+                  onChange={(e) => setNewProduct({ ...newProduct, intendedUse: e.target.value })}
+                  className="input-field text-xs"
+                />
+                <div className="grid grid-cols-3 gap-2">
+                  <input
+                    type="text"
+                    placeholder="Tread (14.6mm)"
+                    value={newProduct.treadDepth}
+                    onChange={(e) => setNewProduct({ ...newProduct, treadDepth: e.target.value })}
+                    className="input-field text-xs"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Load Index (149/146)"
+                    value={newProduct.loadIndex}
+                    onChange={(e) => setNewProduct({ ...newProduct, loadIndex: e.target.value })}
+                    className="input-field text-xs"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Rating / Max Load"
+                    value={newProduct.speedRating}
+                    onChange={(e) => setNewProduct({ ...newProduct, speedRating: e.target.value })}
+                    className="input-field text-xs"
+                  />
+                </div>
+                <div className="pt-2 border-t border-[#E5E7EB] space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#666666]">
+                      Size Variants (Optional)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setNewProduct((prev) => ({
+                          ...prev,
+                          sizeVariants: [
+                            ...prev.sizeVariants,
+                            { size: '', plyRating: '16PR', treadDepth: '', loadIndex: '', maxLoad: '' },
+                          ],
+                        }))
+                      }
+                      className="text-xs font-bold text-[#111111] underline cursor-pointer"
+                    >
+                      + Add Size
+                    </button>
+                  </div>
+                  {newProduct.sizeVariants.map((sv, idx) => (
+                    <div key={idx} className="grid grid-cols-6 gap-1.5 items-center">
+                      <input
+                        type="text"
+                        placeholder="Size"
+                        value={sv.size}
+                        onChange={(e) => {
+                          const next = [...newProduct.sizeVariants];
+                          next[idx] = { ...next[idx], size: e.target.value };
+                          setNewProduct((prev) => ({ ...prev, sizeVariants: next }));
+                        }}
+                        className="input-field text-xs py-1.5 px-2 col-span-2"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Ply"
+                        value={sv.plyRating}
+                        onChange={(e) => {
+                          const next = [...newProduct.sizeVariants];
+                          next[idx] = { ...next[idx], plyRating: e.target.value };
+                          setNewProduct((prev) => ({ ...prev, sizeVariants: next }));
+                        }}
+                        className="input-field text-xs py-1.5 px-2"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Tread"
+                        value={sv.treadDepth}
+                        onChange={(e) => {
+                          const next = [...newProduct.sizeVariants];
+                          next[idx] = { ...next[idx], treadDepth: e.target.value };
+                          setNewProduct((prev) => ({ ...prev, sizeVariants: next }));
+                        }}
+                        className="input-field text-xs py-1.5 px-2"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Load"
+                        value={sv.loadIndex}
+                        onChange={(e) => {
+                          const next = [...newProduct.sizeVariants];
+                          next[idx] = { ...next[idx], loadIndex: e.target.value };
+                          setNewProduct((prev) => ({ ...prev, sizeVariants: next }));
+                        }}
+                        className="input-field text-xs py-1.5 px-2"
+                      />
+                      <div className="flex items-center gap-1">
+                        <input
+                          type="text"
+                          placeholder="Max"
+                          value={sv.maxLoad}
+                          onChange={(e) => {
+                            const next = [...newProduct.sizeVariants];
+                            next[idx] = { ...next[idx], maxLoad: e.target.value };
+                            setNewProduct((prev) => ({ ...prev, sizeVariants: next }));
+                          }}
+                          className="input-field text-xs py-1.5 px-1.5 w-full"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setNewProduct((prev) => ({
+                              ...prev,
+                              sizeVariants: prev.sizeVariants.filter((_, i) => i !== idx),
+                            }))
+                          }
+                          className="text-red-600 font-bold text-xs px-1 cursor-pointer"
+                          aria-label="Remove size"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
               <Button type="submit" size="lg" className="w-full">
                 {editingProductId ? 'Update Product' : 'Save & Publish Product'}
               </Button>
@@ -2089,7 +2393,7 @@ export default function AdminDashboardPage() {
               <div className="flex gap-2 items-center">
                 <input
                   type="text"
-                  placeholder="Image URL or upload to Cloudinary..."
+                  placeholder="Image URL or upload..."
                   value={newCategory.image}
                   onChange={(e) => setNewCategory({ ...newCategory, image: e.target.value })}
                   className="input-field flex-1"
@@ -2116,7 +2420,7 @@ export default function AdminDashboardPage() {
                           );
                           if (res.url) {
                             setNewCategory((prev) => ({ ...prev, image: res.url }));
-                            toast.success('Image uploaded to Cloudinary!');
+                            toast.success('Image uploaded!');
                           }
                         } catch (err) {
                           toast.error(err instanceof Error ? err.message : 'Upload failed');
@@ -2592,12 +2896,13 @@ export default function AdminDashboardPage() {
                 const name = String(fd.get('name') || '');
                 const country = String(fd.get('country') || '');
                 const description = String(fd.get('description') || '');
+                const logo = String(fd.get('logo') || '').trim();
                 const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
                 try {
                   await apiRequest(API_ENDPOINTS.BRANDS, {
                     method: 'POST',
                     headers: { Authorization: `Bearer ${token}` },
-                    body: JSON.stringify({ name, slug, country, description }),
+                    body: JSON.stringify({ name, slug, country, description, logo }),
                   });
                   toast.success(`Partner "${name}" added!`);
                   setShowAddPartner(false);
@@ -2614,7 +2919,7 @@ export default function AdminDashboardPage() {
                 <input
                   id="partner-logo-input"
                   name="logo"
-                  placeholder="Logo URL or upload to Cloudinary..."
+                  placeholder="Logo URL or upload..."
                   className="input-field flex-1"
                 />
                 <label className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-md bg-[#111111] text-[#FFC400] text-xs font-bold hover:bg-[#262626] cursor-pointer shrink-0">
@@ -2640,7 +2945,7 @@ export default function AdminDashboardPage() {
                           const input = document.getElementById('partner-logo-input') as HTMLInputElement | null;
                           if (res.url && input) {
                             input.value = res.url;
-                            toast.success('Partner logo uploaded to Cloudinary!');
+                            toast.success('Partner logo uploaded!');
                           }
                         } catch (err) {
                           toast.error(err instanceof Error ? err.message : 'Upload failed');

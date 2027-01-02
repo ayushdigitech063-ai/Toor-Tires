@@ -49,7 +49,9 @@ export function QuotationModal({ product, onClose }: QuotationModalProps) {
         <div className="p-6">
           <LeadCaptureForm
             source="product"
-            defaultInterestedIn={`${product.name} (${product.size.formatted})`}
+            defaultInterestedIn={`${
+              typeof product.brand === 'string' ? product.brand : product.brand?.name || ''
+            } ${product.name} | Size: ${product.size.formatted} | SKU: ${product.sku}`.trim()}
             compact
           />
         </div>

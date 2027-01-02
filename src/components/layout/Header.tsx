@@ -80,6 +80,8 @@ export function Header() {
   const [mounted, setMounted] = useState(false);
   const [offerText, setOfferText] = useState('Canada-Wide Shipping Available');
   const [offerEnabled, setOfferEnabled] = useState(true);
+  const [shippingText, setShippingText] = useState('Canada-Wide Shipping Available');
+  const [supportText, setSupportText] = useState('Customer Support: Mon–Sat');
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -92,14 +94,32 @@ export function Header() {
       data?: {
         offerText?: string;
         offerEnabled?: boolean;
+        shippingText?: string;
+        supportText?: string;
         locations?: Array<{ city: string; href: string; phone?: string }>;
       };
     }>(
       API_ENDPOINTS.HOME_CONFIG
     )
       .then((res) => {
-        if (typeof res?.data?.offerText === 'string') setOfferText(res.data.offerText);
-        if (typeof res?.data?.offerEnabled === 'boolean') setOfferEnabled(res.data.offerEnabled);
+        if (typeof res?.data?.offerText === 'string') {
+          setOfferText(res.data.offerText);
+          try {
+            localStorage.setItem('toortire_offer_text', res.data.offerText);
+          } catch {}
+        }
+        if (typeof res?.data?.offerEnabled === 'boolean') {
+          setOfferEnabled(res.data.offerEnabled);
+          try {
+            localStorage.setItem('toortire_offer_enabled', String(res.data.offerEnabled));
+          } catch {}
+        }
+        if (typeof res?.data?.shippingText === 'string' && res.data.shippingText.trim()) {
+          setShippingText(res.data.shippingText);
+        }
+        if (typeof res?.data?.supportText === 'string' && res.data.supportText.trim()) {
+          setSupportText(res.data.supportText);
+        }
         const locs = res?.data?.locations;
         if (Array.isArray(locs) && locs.length > 0) {
           const mapped = locs.map((l) => ({
@@ -182,16 +202,23 @@ export function Header() {
       {offerEnabled && (
         <div className="bg-[#111111] text-white text-xs">
           <div className="container-app flex items-center justify-between py-2 gap-4">
-            <div className="flex items-center gap-4 truncate">
-              <span className="inline-flex items-center gap-1.5 font-medium">
+            <div className="flex items-center gap-4 min-w-0 flex-1 overflow-hidden">
+              <span className="inline-flex items-center gap-1.5 font-medium shrink-0">
                 <Truck className="h-3.5 w-3.5 text-[#FFC400] shrink-0" />
-                <span>{offerText}</span>
+                <span>{shippingText}</span>
               </span>
-            <span className="hidden md:inline-flex items-center gap-1.5 text-gray-300">
-              <Phone className="h-3.5 w-3.5 text-[#FFC400] shrink-0" />
-              <span>Customer Support: Mon–Sat</span>
-            </span>
-          </div>
+              {offerText && offerText.trim() !== shippingText.trim() && (
+                <div className="overflow-hidden whitespace-nowrap flex-1 min-w-0">
+                  <span className="inline-block animate-marquee-ltr text-[#FFC400] font-semibold">
+                    {offerText} &nbsp;&nbsp;&bull;&nbsp;&nbsp; {offerText} &nbsp;&nbsp;&bull;&nbsp;&nbsp; {offerText}
+                  </span>
+                </div>
+              )}
+              <span className="hidden md:inline-flex items-center gap-1.5 text-gray-300 shrink-0">
+                <Phone className="h-3.5 w-3.5 text-[#FFC400] shrink-0" />
+                <span>{supportText}</span>
+              </span>
+            </div>
 
           <div className="flex items-center gap-3 shrink-0">
             <span className="font-semibold text-[#FFC400]">CAD $</span>

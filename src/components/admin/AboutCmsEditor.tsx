@@ -100,7 +100,7 @@ export function AboutCmsEditor({ token }: { token: string }) {
                       );
                       if (res.url) {
                         setConfig((prev) => ({ ...prev, heroImage: res.url }));
-                        toast.success('Hero image uploaded to Cloudinary!');
+                        toast.success('Hero image uploaded!');
                       }
                     } catch (err) {
                       toast.error(err instanceof Error ? err.message : 'Upload failed');

@@ -79,7 +79,7 @@ export function AdminsManager({ token = '' }: { token?: string }) {
             ...prev,
             [field === 'image' ? 'imageUrl' : 'documentUrl']: res.url,
           }));
-          toast.success(`${field === 'image' ? 'Image' : 'Document'} uploaded to Cloudinary!`);
+          toast.success(`${field === 'image' ? 'Image' : 'Document'} uploaded!`);
         }
       } catch (err) {
         toast.error(err instanceof Error ? err.message : 'Upload failed');

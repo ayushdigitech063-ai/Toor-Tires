@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { Heart, ShoppingCart, Star, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Heart, ShoppingCart, Star, CheckCircle2, AlertCircle, ArrowRight } from 'lucide-react';
 import type { Product } from '@/lib/api/types';
 import { useStore } from '@/components/providers/Providers';
 import { QuotationModal } from '@/components/forms/QuotationModal';
@@ -14,11 +14,21 @@ interface ProductCardProps {
 export function ProductCard({ product }: ProductCardProps) {
   const { addToCart, toggleWishlist, isInWishlist } = useStore();
   const [quoteOpen, setQuoteOpen] = useState(false);
+  const [selectedSize, setSelectedSize] = useState(product.size?.formatted || '');
   const wishlisted = isInWishlist(product._id);
   const brandName = typeof product.brand === 'string' ? product.brand : product.brand?.name || '';
   const categoryName =
     typeof product.category === 'string' ? product.category : product.category?.name || product.season;
   const inStock = product.stock > 0;
+  const detailHref = selectedSize
+    ? `/products/${product.slug}?size=${encodeURIComponent(selectedSize)}`
+    : `/products/${product.slug}`;
+  const keyFeatures = (product.features || []).filter(Boolean).slice(0, 3);
+  const hasSpecs = Boolean(
+    product.specifications?.treadDepth ||
+      product.specifications?.loadIndex ||
+      product.specifications?.speedRating
+  );
 
   return (
     <div className="card-surface flex flex-col overflow-hidden group">
@@ -52,44 +62,108 @@ export function ProductCard({ product }: ProductCardProps) {
 
       {/* Content */}
       <div className="p-4 flex-1 flex flex-col">
-        <div className="flex items-center justify-between gap-2 text-xs text-[#666666] mb-1">
-          <span className="font-bold uppercase tracking-wider text-[#111111]">{brandName}</span>
-          <span className="font-mono font-semibold bg-[#F5F6F8] px-2 py-0.5 rounded border border-[#E5E7EB]">
-            {product.size.formatted}
-          </span>
+        <div className="flex items-start justify-between gap-2 mb-1">
+          <div className="min-w-0">
+            <span className="block text-[11px] font-bold uppercase tracking-wider text-[#666666]">
+              {brandName}
+            </span>
+            <Link
+              href={detailHref}
+              className="text-base font-extrabold text-[#111111] hover:text-[#666666] transition-colors line-clamp-1"
+            >
+              {product.name}
+            </Link>
+          </div>
+          <Link
+            href={detailHref}
+            className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-[#B91C1C] hover:underline shrink-0 pt-1"
+          >
+            <span>Full Details</span>
+            <ArrowRight className="h-3 w-3" />
+          </Link>
         </div>
 
-        <Link
-          href={`/products/${product.slug}`}
-          className="text-base font-bold text-[#111111] hover:text-[#666666] transition-colors line-clamp-2"
-        >
-          {product.name}
-        </Link>
+        {product.description && (
+          <p className="text-xs text-[#666666] line-clamp-2 mt-0.5">{product.description}</p>
+        )}
 
-        {/* Rating */}
-        <div className="flex items-center gap-1.5 mt-2">
-          <Star className="h-4 w-4 fill-[#FFC400] text-[#FFC400]" />
-          <span className="text-sm font-semibold text-[#111111]">
-            {product.rating > 0 ? product.rating.toFixed(1) : 'New'}
-          </span>
-          {product.reviewCount > 0 && (
-            <span className="text-xs text-[#666666]">({product.reviewCount})</span>
+        {/* Key Features */}
+        {keyFeatures.length > 0 && (
+          <ul className="mt-2.5 space-y-1">
+            {keyFeatures.map((feat, i) => (
+              <li key={i} className="flex items-start gap-1.5 text-[11px] text-[#374151] leading-snug">
+                <CheckCircle2 className="h-3.5 w-3.5 text-[#B91C1C] shrink-0 mt-0.5" />
+                <span className="line-clamp-2">{feat}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {/* Selectable Size Pill */}
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          {product.size?.formatted && (
+            <button
+              type="button"
+              onClick={() => setSelectedSize(product.size.formatted)}
+              className={`px-2.5 py-1 rounded border text-[11px] font-mono font-bold transition-colors cursor-pointer ${
+                selectedSize === product.size.formatted
+                  ? 'border-[#B91C1C] bg-[#FEF2F2] text-[#B91C1C]'
+                  : 'border-[#E5E7EB] bg-[#F5F6F8] text-[#111111] hover:border-[#111111]'
+              }`}
+            >
+              {product.size.formatted}
+            </button>
           )}
         </div>
 
-        {/* Stock */}
-        <div className="mt-2 flex items-center gap-1.5 text-xs font-medium">
-          {inStock ? (
-            <>
-              <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
-              <span className="text-green-700">In Stock ({product.stock} available)</span>
-            </>
-          ) : (
-            <>
-              <AlertCircle className="h-3.5 w-3.5 text-amber-600" />
-              <span className="text-amber-700">Check Availability</span>
-            </>
-          )}
+        {/* Mini Specs Row */}
+        {hasSpecs && (
+          <div className="mt-3 pt-2.5 border-t border-[#E5E7EB] grid grid-cols-3 gap-2 text-center">
+            <div>
+              <span className="block text-[9px] font-bold uppercase text-[#666666]">Tread</span>
+              <span className="text-[11px] font-extrabold text-[#111111]">
+                {product.specifications?.treadDepth || '—'}
+              </span>
+            </div>
+            <div>
+              <span className="block text-[9px] font-bold uppercase text-[#666666]">Load Index</span>
+              <span className="text-[11px] font-extrabold text-[#111111]">
+                {product.specifications?.loadIndex || '—'}
+              </span>
+            </div>
+            <div>
+              <span className="block text-[9px] font-bold uppercase text-[#666666]">Rating</span>
+              <span className="text-[11px] font-extrabold text-[#111111]">
+                {product.specifications?.speedRating || '—'}
+              </span>
+            </div>
+          </div>
+        )}
+
+        {/* Rating & Stock */}
+        <div className="mt-2.5 flex items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-1">
+            <Star className="h-3.5 w-3.5 fill-[#FFC400] text-[#FFC400]" />
+            <span className="font-semibold text-[#111111]">
+              {product.rating > 0 ? product.rating.toFixed(1) : 'New'}
+            </span>
+            {product.reviewCount > 0 && (
+              <span className="text-[#666666]">({product.reviewCount})</span>
+            )}
+          </div>
+          <div className="flex items-center gap-1 font-medium">
+            {inStock ? (
+              <>
+                <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
+                <span className="text-green-700">In Stock ({product.stock})</span>
+              </>
+            ) : (
+              <>
+                <AlertCircle className="h-3.5 w-3.5 text-amber-600" />
+                <span className="text-amber-700">Check Stock</span>
+              </>
+            )}
+          </div>
         </div>
 
         {/* Price + Actions */}

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { ChevronDown, Plus, Save, Trash2, Upload } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { apiRequest } from '@/lib/api/client';
 import { API_ENDPOINTS } from '@/lib/api/endpoints';
 
@@ -69,6 +70,11 @@ function ImageUploadField({
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.type.startsWith('video/') && file.size > 10 * 1024 * 1024) {
+      toast.error('Video size must be 10 MB or less.');
+      e.target.value = '';
+      return;
+    }
     setUploading(true);
     try {
       const reader = new FileReader();
@@ -79,9 +85,12 @@ function ImageUploadField({
             headers: { Authorization: `Bearer ${token}` },
             body: JSON.stringify({ image: reader.result }),
           });
-          if (res.url) onChange(res.url);
+          if (res.url) {
+            onChange(res.url);
+            toast.success(file.type.startsWith('video/') ? 'Video uploaded!' : 'Image uploaded!');
+          }
         } catch (err) {
-          alert(err instanceof Error ? err.message : 'Cloudinary upload failed');
+          toast.error(err instanceof Error ? err.message : 'Upload failed');
         } finally {
           setUploading(false);
         }
@@ -101,12 +110,12 @@ function ImageUploadField({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           className="input-field text-xs flex-1"
-          placeholder="Image URL or upload to Cloudinary..."
+          placeholder="Image / Video URL or upload (max 10 MB video)..."
         />
         <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-[#111111] text-[#FFC400] text-xs font-bold hover:bg-[#262626] cursor-pointer shrink-0">
           <Upload className="h-3.5 w-3.5" />
-          <span>{uploading ? 'Uploading...' : 'Cloudinary'}</span>
-          <input type="file" accept="image/*" onChange={handleFile} className="hidden" />
+          <span>{uploading ? 'Uploading...' : 'Upload'}</span>
+          <input type="file" accept="image/*,video/*" onChange={handleFile} className="hidden" />
         </label>
       </div>
     </div>
@@ -258,7 +267,7 @@ export function HomeCmsEditor({ token }: { token: string }) {
                   />
                 </div>
                 <ImageUploadField
-                  label="Slide Background Image"
+                  label="Slide Background Image or Video (Max 10 MB)"
                   value={slide.image}
                   token={token}
                   onChange={(url) => {

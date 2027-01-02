@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Send, X, CheckCircle2 } from 'lucide-react';
 import { apiRequest } from '@/lib/api/client';
 import { API_ENDPOINTS } from '@/lib/api/endpoints';
+import type { Category, PaginatedResponse, Product } from '@/lib/api/types';
 
 interface Message {
   from: 'bot' | 'user';
@@ -22,7 +23,35 @@ const CITIES = ['Toronto', 'Vancouver', 'Calgary', 'Edmonton', 'Winnipeg', 'Mont
 export function TyreChatbot() {
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<'topic' | 'city' | 'contact' | 'done'>('topic');
+  const [quickTopics, setQuickTopics] = useState<string[]>(QUICK_TOPICS);
   const [topic, setTopic] = useState('');
+
+  useEffect(() => {
+    Promise.all([
+      apiRequest<{ success: boolean; data: Category[] }>(API_ENDPOINTS.CATEGORIES),
+      apiRequest<PaginatedResponse<Product>>(API_ENDPOINTS.PRODUCTS, { params: { limit: 50 } }),
+    ])
+      .then(([catsRes, prodsRes]) => {
+        const catNames = (catsRes?.data || []).map((c) => c.name).filter(Boolean);
+        const seasonNames = Array.from(
+          new Set(
+            (prodsRes?.data || [])
+              .map((p) => p.season)
+              .filter(Boolean)
+              .map((s) =>
+                s
+                  .replace(/-/g, ' ')
+                  .replace(/\b\w/g, (ch) => ch.toUpperCase())
+              )
+          )
+        );
+        const combined = Array.from(new Set([...catNames, ...seasonNames]));
+        if (combined.length > 0) {
+          setQuickTopics([...combined, 'Get a Fast Quote']);
+        }
+      })
+      .catch(() => {});
+  }, []);
   const [city, setCity] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -189,7 +218,7 @@ export function TyreChatbot() {
           <div className="p-3.5 border-t border-[#E5E7EB] bg-white">
             {step === 'topic' && (
               <div className="flex flex-wrap gap-1.5">
-                {QUICK_TOPICS.map((t) => (
+                {quickTopics.map((t) => (
                   <button
                     key={t}
                     type="button"

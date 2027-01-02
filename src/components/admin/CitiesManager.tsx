@@ -40,7 +40,7 @@ export function CitiesManager({ token }: { token: string }) {
         body: JSON.stringify({ locations: updated }),
       });
       setCities(updated);
-      toast.success('Cities saved & synced with frontend!');
+      toast.success('Cities updated successfully!');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to save cities');
     } finally {

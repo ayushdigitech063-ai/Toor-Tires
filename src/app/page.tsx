@@ -98,6 +98,7 @@ const WHY_CHOOSE_ITEMS = [
 export default function HomePage() {
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [bookingService, setBookingService] = useState<string | null>(null);
+  const [activeReel, setActiveReel] = useState<{ src: string; caption: string; link: string; isVideo: boolean; isInstagram: boolean } | null>(null);
   const [newsletterStatus, setNewsletterStatus] = useState<{
     type: 'idle' | 'loading' | 'success' | 'error';
     message?: string;
@@ -570,13 +571,31 @@ export default function HomePage() {
           ).map((post, idx) => {
             const isVideo =
               /\.(mp4|webm|mov)(\?|$)/i.test(post.image) || post.image.includes('/video/upload/');
+            const igMatch = (post.link || post.image || '').match(/instagram\.com\/(reel|p)\/([^/?#]+)/i);
+            const isInstagram = Boolean(igMatch);
+            const modalSrc = isVideo
+              ? post.image
+              : igMatch
+                ? `https://www.instagram.com/${igMatch[1]}/${igMatch[2]}/embed`
+                : post.link || post.image;
             return (
-              <a
+              <button
                 key={idx}
-                href={post.link || 'https://instagram.com'}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="relative aspect-square overflow-hidden group bg-[#111111] block"
+                type="button"
+                onClick={() => {
+                  if (isVideo || isInstagram) {
+                    setActiveReel({
+                      src: modalSrc,
+                      caption: post.caption,
+                      link: post.link || 'https://instagram.com',
+                      isVideo,
+                      isInstagram,
+                    });
+                  } else {
+                    window.open(post.link || 'https://instagram.com', '_blank', 'noopener,noreferrer');
+                  }
+                }}
+                className="relative aspect-square overflow-hidden group bg-[#111111] block w-full text-left cursor-pointer"
               >
                 {isVideo ? (
                   <video
@@ -588,11 +607,13 @@ export default function HomePage() {
                     className="h-full w-full object-cover object-center group-hover:scale-110 transition-transform duration-500"
                   />
                 ) : (
-                  <Image
-                    src={post.image}
+                  <img
+                    src={post.image || '/images/hero-bg.jpg'}
                     alt={post.caption}
-                    fill
-                    className="object-cover object-center group-hover:scale-110 transition-transform duration-500"
+                    onError={(e) => {
+                      e.currentTarget.src = '/images/hero-bg.jpg';
+                    }}
+                    className="h-full w-full object-cover object-center group-hover:scale-110 transition-transform duration-500"
                   />
                 )}
               <div className="absolute inset-0 bg-linear-to-t from-black/75 via-black/15 to-transparent opacity-80 group-hover:opacity-100 transition-opacity duration-300" />
@@ -622,7 +643,7 @@ export default function HomePage() {
                   {post.caption}
                 </p>
               </div>
-              </a>
+              </button>
             );
           })}
         </div>
@@ -682,6 +703,58 @@ export default function HomePage() {
         serviceName={bookingService}
         onClose={() => setBookingService(null)}
       />
+
+      {/* Video / Instagram Reel Modal */}
+      {activeReel && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            className="fixed inset-0 bg-black/80 backdrop-blur-xs"
+            onClick={() => setActiveReel(null)}
+          />
+          <div className="relative z-10 w-full max-w-md bg-[#111111] rounded-2xl overflow-hidden shadow-2xl border border-white/15">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
+              <p className="text-xs font-bold text-white truncate pr-3">{activeReel.caption || 'Social Reel'}</p>
+              <button
+                type="button"
+                onClick={() => setActiveReel(null)}
+                className="text-white/70 hover:text-[#FFC400] text-sm font-bold cursor-pointer"
+                aria-label="Close reel"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="bg-black flex items-center justify-center">
+              {activeReel.isVideo ? (
+                <video
+                  src={activeReel.src}
+                  controls
+                  autoPlay
+                  playsInline
+                  className="w-full max-h-[70vh] object-contain"
+                />
+              ) : (
+                <iframe
+                  src={activeReel.src}
+                  title={activeReel.caption || 'Instagram Reel'}
+                  className="w-full h-[520px] bg-white"
+                  allow="autoplay; encrypted-media; picture-in-picture"
+                  allowFullScreen
+                />
+              )}
+            </div>
+            <div className="px-4 py-3 flex justify-end border-t border-white/10">
+              <a
+                href={activeReel.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs font-bold text-[#FFC400] hover:underline"
+              >
+                Open on Instagram →
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
